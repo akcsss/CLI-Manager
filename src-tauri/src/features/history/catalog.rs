@@ -47,7 +47,8 @@ const CATALOG_DB_FILE: &str = "history-catalog.db";
 // 6：标题跳过 Claude 本地命令注入块（local-command-caveat 等），带参斜杠命令显示为 "/命令 参数"。
 // 7：Antigravity 详情与全文搜索按行从 transcript_full.jsonl 补全截断正文。
 // 8：合并标题清洗与 Antigravity 补全，令两条分支生成的旧缓存都重新解析。
-const CATALOG_PARSER_VERSION: i64 = 8;
+// 9：按 Codex content_item_kinds 和完整上下文包装重新派生消息部分及标题。
+const CATALOG_PARSER_VERSION: i64 = 9;
 const HISTORY_INDEX_SCHEMA_VERSION: i64 = 7;
 const HISTORY_INDEX_MODEL_VERSION: i64 = 1;
 const CATALOG_REFRESH_TTL_MS: i64 = 10_000;

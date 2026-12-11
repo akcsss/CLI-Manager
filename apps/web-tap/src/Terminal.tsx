@@ -167,14 +167,20 @@ export function Terminal({ ref, sessionId, stream, active, visible, connected, s
         || /[\r\n\x00-\x1f\x7f]/.test(command)) return false;
       const normalized = command.trim();
       if (!normalized.startsWith("/")) return false;
+      const content = preparePaste(normalized, term.modes.bracketedPasteMode);
       const generation = sendVersion.current;
-      // Clear any unsent draft on the active TUI line without sending Ctrl+C or Esc.
-      if (!options.current.onInput("\x15\x0b")) return false;
+      // Clear any unsent draft as separate single-byte controls; coalescing \x15\x0b triggers invisible-char guards.
+      if (!options.current.onInput("\x15")) return false;
       await new Promise((resolve) => setTimeout(resolve, 40));
       if (generation !== sendVersion.current || broken.current || !options.current.connected || !options.current.active) {
         return false;
       }
-      if (!options.current.onInput(normalized)) return false;
+      if (!options.current.onInput("\x0b")) return false;
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      if (generation !== sendVersion.current || broken.current || !options.current.connected || !options.current.active) {
+        return false;
+      }
+      if (!options.current.onInput(content)) return false;
       await new Promise((resolve) => setTimeout(resolve, 160));
       if (generation !== sendVersion.current || broken.current || !options.current.connected || !options.current.active) {
         options.current.onError("unknownDelivery"); return false;

@@ -287,7 +287,8 @@ const CODEX_HISTORY_INDEX_TEXT_MAX_CHARS: usize = 4_000;
 // 10：标题跳过 Claude 本地命令注入块（local-command-caveat/stdout 等），带参斜杠命令显示为 "/命令 参数"，旧会话行标题需重算。
 // 11：Antigravity 详情与全文搜索按行从 transcript_full.jsonl 补全截断正文，V2 缓存记录需重算。
 // 12：合并标题清洗与 Antigravity 补全，强制重算两条分支的旧物化记录。
-const HISTORY_INDEX_V2_ADAPTER_PARSER_VERSION: i64 = 12;
+// 13：Codex 指令来源与无目录 AGENTS 标题按分块归类，旧详情中的 system/text 部分需重算。
+const HISTORY_INDEX_V2_ADAPTER_PARSER_VERSION: i64 = 13;
 const HISTORY_INDEX_V2_ADAPTER_MODEL_VERSION: i64 = 1;
 const OPENCODE_SESSION_LOCATOR_MARKER: &str = "#session=";
 const DAEMON_READY_WAIT_ATTEMPTS: usize = 60;

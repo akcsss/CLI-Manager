@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import ts from "typescript";
+import { build } from "esbuild";
 
-const source = await readFile(new URL("../src/features/terminal/components/replayProgressModel.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const compiled = await build({
+  entryPoints: ["src/features/terminal/components/replayProgressModel.ts"],
+  bundle: true, write: false, platform: "node", format: "esm",
+});
 const {
   buildReplayProgressModel,
   createReplayEventMatcher,
-} = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
+  cleanUserPromptText,
+} = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString("base64")}`);
 
 function replayEvent(eventIndex, kind, event, overrides = {}) {
   return {
@@ -266,4 +266,35 @@ test("uses the user's real input as turn titles and skips CLI-injected user mess
   // 跳转历史会话时定位到用户真实输入所在的消息。
   assert.deepEqual(turns.map((turn) => turn.messageIndex), [1, 3, 5]);
   assert.equal(buildReplayProgressModel(events, null).turns[0].messageIndex, null);
+});
+
+test("hides AGENTS wrappers with optional directories and preserves mixed real text", () => {
+  for (const title of ["# AGENTS.md instructions", "# AGENTS.md instructions for F:/项目"]) {
+    const context = `${title}\n\n<INSTRUCTIONS>internal rules</INSTRUCTIONS>`;
+    assert.equal(cleanUserPromptText(context).text, "");
+    assert.equal(cleanUserPromptText(`${context}\n\nActual task`).text, "Actual task");
+  }
+  assert.equal(cleanUserPromptText("<environment_context>cwd</environment_context>\nActual task").text, "Actual task");
+});
+
+test("preserves ordinary questions and quoted injection markers in progress prompts", () => {
+  for (const content of [
+    "Why does Codex inject # AGENTS.md instructions and <environment_context>?",
+    "# AGENTS.md instructions\nWhat does this heading mean?",
+    "```text\n# AGENTS.md instructions\n<INSTRUCTIONS>example</INSTRUCTIONS>\n```\nExplain this.",
+    "Please explain <environment_context>example</environment_context>.",
+  ]) assert.equal(cleanUserPromptText(content).text, content);
+});
+
+test("trusts normalized text parts while cleaning only old history and hook context", () => {
+  const literal = "# AGENTS.md instructions\n<INSTRUCTIONS>user-supplied example</INSTRUCTIONS>";
+  const history = historyDetail({ messages: [
+    { role: "user", content: "internal", parts: [{ kind: "system", content: "internal" }] },
+    { role: "user", content: literal, parts: [{ kind: "text", content: literal }] },
+  ] });
+  const model = buildReplayProgressModel([], history);
+  assert.equal(model.turns.length, 1);
+  assert.equal(model.turns[0].prompt, literal.replace(/\s+/g, " "));
+  assert.equal(cleanUserPromptText(literal, true).text, literal);
+  assert.equal(model.turns[0].messageIndex, 1);
 });

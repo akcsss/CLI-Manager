@@ -28,6 +28,7 @@ import { getCurrentLanguage, translateCurrent } from "../../../shared/i18n/index
 import { getHistoryPathArgsSync } from "../../history/api/historyPathArgs";
 import { batchWebTerminalFrames } from "../../../shared/lib/webTerminalFrames";
 import { startWebBridgePolling } from "../../../shared/lib/webBridgePolling";
+import { shouldSpaceTerminalInput, TERMINAL_INPUT_BOUNDARY_MS } from "../../../shared/lib/webTerminalInputSpacing";
 import { createWebOperationLanes } from "../../../shared/lib/webOperationLanes";
 import type { TerminalActivity } from "../../../shared/types/webBrowser";
 import {
@@ -424,7 +425,14 @@ async function drainTerminalCommands() {
   drainingTerminalCommands = true;
   try {
     const commands = await webDeviceApi.takeTerminalCommands();
-    for (const command of commands) await executeTerminalCommand(command);
+    let lastInput: { sessionId: string; data: string } | null = null;
+    for (const command of commands) {
+      if (command.type === "input" && shouldSpaceTerminalInput(lastInput, command)) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, TERMINAL_INPUT_BOUNDARY_MS));
+      }
+      await executeTerminalCommand(command);
+      lastInput = command.type === "input" ? { sessionId: command.sessionId, data: command.data } : null;
+    }
     await syncTerminalControlModes();
   } catch (error) {
     logWarn("Failed to drain Web terminal commands", error);

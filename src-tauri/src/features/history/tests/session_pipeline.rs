@@ -745,6 +745,98 @@ fn parse_message_marks_injected_user_prompt_as_system_part() {
     assert_eq!(message.parts[0].kind, "system");
 }
 
+// 验证官方可省略目录的 AGENTS 包装被隐藏，尾部真实输入与原始正文仍保留。
+#[test]
+fn parse_message_splits_agents_context_from_real_user_text() {
+    for title in [
+        "# AGENTS.md instructions",
+        "# AGENTS.md instructions for F:\\项目",
+    ] {
+        let context = format!("{title}\r\n\r\n<INSTRUCTIONS>\r\ninternal rules\r\n</INSTRUCTIONS>");
+        let content = format!("{context}\r\n\r\nPlease fix the send button.");
+        let message = parse_message(&serde_json::json!({
+            "type":"response_item", "payload":{
+                "type":"message", "role":"user",
+                "content":[{"type":"input_text", "text":content}]
+            }
+        }))
+        .unwrap();
+        assert_eq!(message.content, content);
+        assert_eq!(message.role, "user");
+        assert_eq!(message.parts.len(), 2);
+        assert_eq!(message.parts[0].kind, "system");
+        assert_eq!(message.parts[0].content, context);
+        assert_eq!(message.parts[1].kind, "text");
+        assert_eq!(message.parts[1].content, "Please fix the send button.");
+    }
+}
+
+// 来源元数据按原始数组索引分类；空块不能让后续正文错用上一块的来源。
+#[test]
+fn parse_message_prefers_matching_content_provenance() {
+    let literal = "# AGENTS.md instructions\n<INSTRUCTIONS>quoted example</INSTRUCTIONS>";
+    let message = parse_message(&serde_json::json!({
+        "type":"response_item", "payload":{
+            "type":"message", "role":"user", "content":[
+                {"type":"input_text", "text":""},
+                {"type":"input_text", "text":"custom injected prefix"},
+                {"type":"input_text", "text":literal}
+            ],
+            "internal_chat_message_metadata_passthrough":{
+                "content_item_kinds":["user.text", "agents_md.instructions", "user.text"]
+            }
+        }
+    }))
+    .unwrap();
+    assert_eq!(message.parts.len(), 2);
+    assert_eq!(message.parts[0].kind, "system");
+    assert_eq!(message.parts[0].content, "custom injected prefix");
+    assert_eq!(message.parts[1].kind, "text");
+    assert_eq!(message.parts[1].content, literal);
+
+    let mismatched = parse_message(&serde_json::json!({
+        "role":"user", "content":[{"type":"input_text", "text":"real text"}],
+        "internal_chat_message_metadata_passthrough":{
+            "content_item_kinds":["agents_md.instructions", "user.text"]
+        }
+    }))
+    .unwrap();
+    assert_eq!(mismatched.parts[0].kind, "text");
+}
+
+// 普通提问、裸标题及 fenced 示例没有上下文来源证据，不能被关键词规则删除。
+#[test]
+fn parse_message_preserves_user_questions_and_quoted_context_markers() {
+    for content in [
+        "Why does Codex inject # AGENTS.md instructions and <environment_context>?",
+        "# AGENTS.md instructions\nWhat does this heading mean?",
+        "```text\n# AGENTS.md instructions\n<INSTRUCTIONS>example</INSTRUCTIONS>\n```\nExplain this.",
+        "Please explain <environment_context>example</environment_context>.",
+    ] {
+        let message = parse_message(&serde_json::json!({"role":"user", "content":content})).unwrap();
+        assert_eq!(message.parts.len(), 1);
+        assert_eq!(message.parts[0].kind, "text", "{content}");
+        assert_eq!(message.parts[0].content, content);
+    }
+}
+
+// 多个前置上下文包装可以拆分，不能连同后面的真实输入一起归入系统内容。
+#[test]
+fn parse_message_splits_context_tags_from_real_user_text() {
+    let message = parse_message(&serde_json::json!({"role":"user", "content":
+        "<environment_context>cwd</environment_context>\n<skills_instructions>rules</skills_instructions>\nActual task"
+    })).unwrap();
+    assert_eq!(
+        message
+            .parts
+            .iter()
+            .map(|part| part.kind.as_str())
+            .collect::<Vec<_>>(),
+        vec!["system", "system", "text"]
+    );
+    assert_eq!(message.parts[2].content, "Actual task");
+}
+
 #[test]
 // 验证嵌入 Codex 权限与技能上下文标记为系统片段。
 fn parse_message_marks_embedded_codex_context_as_system_part() {

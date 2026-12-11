@@ -2,6 +2,15 @@
 
 ## [TEMP] - 2026-12-05
 
+### 对话上下文过滤
+
+- 修复不带目录的 `AGENTS.md instructions` 标题泄漏到对话的问题；优先按 Codex `content_item_kinds` 来源元数据分类，旧快照与 AI 进展复用 `promptContext.ts` 拆分完整前置包装并保留混合真实正文，升级派生解析版本。
+
+### Tap Web 终端控制与会话身份
+
+- 修复 Tap `controlCommand` 在桌面 WebView2 后台限频批处理下未提交或串联的问题：拆分为单字节清行（`\x15`、`\x0b`）+ bracketed paste + 末尾 `\r`，桌面桥接在控制/粘贴边界间隔 `50ms`。
+- 独立 Web Codex 会话（`web_conversation.rs`）初始化 `app-server` 时保持 `clientInfo.name = "codex-tui"` 官方身份，确保对外请求 `originator` 与 `User-Agent` 维持 `Codex`。
+
 ### 实时统计侧边栏
 
 - 修复「工具与扩展」显示两个 MCP 分组的问题。同一服务只展示一行，实际调用次数与推断次数分别显示；只有推断记录时也能看到明细。

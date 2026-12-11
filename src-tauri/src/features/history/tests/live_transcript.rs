@@ -529,6 +529,37 @@ fn live_transcript_preserves_user_prompt_mentioning_injected_tags() {
     assert!(page.messages[0].text.contains("<environment_context>"));
 }
 
+// 同一日志中的真实上下文、混合输入及来源明确的用户引用，投影后仍保留原始消息坐标。
+#[test]
+fn live_transcript_hides_agents_context_and_preserves_real_user_input() {
+    let temp = TempDir::new().unwrap();
+    let path = temp.path().join("agents-context.jsonl");
+    let context = "# AGENTS.md instructions\n\n<INSTRUCTIONS>internal rules</INSTRUCTIONS>";
+    let quoted = format!("```text\n{context}\n```\nExplain this wrapper.");
+    let literal = format!("{context}\nThis is a user-supplied example.");
+    write_lines(
+        &path,
+        &[
+            json!({"type":"session_meta","payload":{"id":ID,"cwd":CWD}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":context}]}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":format!("{context}\n\nActual task")}]}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":quoted}]}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":literal}],
+            "internal_chat_message_metadata_passthrough":{"content_item_kinds":["user.text"]}}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"custom internal context"}],
+            "internal_chat_message_metadata_passthrough":{"content_item_kinds":["agents_md.instructions"]}}}),
+        ],
+    );
+    let mut reader = Reader::new(ID, CWD);
+    reader.update(&path, None).unwrap();
+    let page = reader.page(None, true, None);
+    assert_eq!(page.messages.len(), 3);
+    assert_eq!(page.messages[0].text, "Actual task");
+    assert_eq!(page.messages[1].text, quoted);
+    assert_eq!(page.messages[2].text, literal);
+    assert_eq!(page.messages[0].id, format!("{ID}:1"));
+}
+
 #[test]
 fn live_transcript_projects_batched_attributed_and_nested_task_notifications() {
     let raw = concat!(

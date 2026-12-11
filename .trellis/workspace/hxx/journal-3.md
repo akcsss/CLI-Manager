@@ -384,3 +384,24 @@ Topics: [.trellis/spec/backend/web-service-contracts.md](../../spec/backend/web-
 ### Status
 
 [OK] **Completed**
+
+
+## Session 146: 回滚 Codex 共享运行时并明确 CLI 管理定位边界
+<!-- trellis-session: v=2 fp=d00505746092b664 -->
+
+**Date**: 2026-12-11
+**Task**: 回滚 Codex 共享运行时并明确 CLI 管理定位边界
+**Branch**: `master`
+
+### Summary
+
+按用户决策回滚 V1.5.5 Codex 共享运行时（app-server + gateway + 封闭协议）全部改动，恢复原生 Codex TUI/PTY/rollout 链路；保留 3 项独立通用修复（AGENTS 上下文过滤、Tap 控制命令防粘连、web_conversation 官方 codex-tui 身份），并在 web-service-contracts.md 写入定位边界。
+Topics: [.trellis/spec/backend/web-service-contracts.md](../../spec/backend/web-service-contracts.md)
+
+### Git Commits
+
+(No commits - planning session)
+
+### Status
+
+[OK] **Completed**

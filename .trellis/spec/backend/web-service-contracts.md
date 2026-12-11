@@ -6,6 +6,7 @@
 - The desktop Device WebSocket adapter may run in the sibling `cli-manager-web-daemon` process. The daemon-to-Tauri loopback protocol is an internal transport; browser and server contracts remain unchanged.
 - Trigger this contract when changing Web authentication, pairing, HTTP routes, WebSocket frames, SQLite tables, event sequence handling, or operation states.
 - The Web service is a single-process Rust modular monolith. Desktop remains authoritative for projects, files, Git, CLI execution, Hook state, and final operation results.
+- CLI-Manager positions itself as a CLI manager (PTY lifecycle, native TUI passthrough, rollout/transcript viewing, and terminal management). Do **not** replace native Codex CLI startup with a daemon-owned `codex app-server` + TUI `--remote` gateway or maintain a private Codex shared-chat protocol/projection layer in CLI-Manager; keep the native TUI + PTY + rollout/transcript path so upstream CLI capabilities (attachments, image display, slash commands, approval/question tools, `/resume`, `/rollback`) remain intact.
 
 ## 2. Signatures
 

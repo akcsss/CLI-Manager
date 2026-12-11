@@ -1123,7 +1123,8 @@ fn run_codex(
     events: &mut Events<'_>,
 ) -> Result<(), String> {
     let deadline = Instant::now() + START_TIMEOUT;
-    process.send(json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"cli_manager_web","version":env!("CARGO_PKG_VERSION")},"capabilities":{}}}))?;
+    // Keep official Codex TUI identity so outbound `originator` / `User-Agent` remains Codex.
+    process.send(json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"codex-tui","version":env!("CARGO_PKG_VERSION")},"capabilities":{}}}))?;
     response(process, 1, deadline, "initialize")?;
     process.send(json!({"method":"initialized","params":{}}))?;
     let cwd = wsl_context(request)?

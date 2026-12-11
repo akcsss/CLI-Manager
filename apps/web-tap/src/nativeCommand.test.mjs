@@ -210,7 +210,7 @@ test("mirrored layout stays decoupled from reading mode so web->desktop transiti
   f.h.dispose();
 });
 
-test("controlCommand isolates active line, skips bracketed paste, validates input, and guards disconnects", async () => {
+test("controlCommand isolates active line, frames bracketed paste, validates input, and guards disconnects", async () => {
   const f = setup();
   // Reject invalid / multiline / non-slash commands without emitting anything.
   for (const invalid of ["", "model opus", "/model opus\r", "/model opus\n", "/model\x1bopus"]) {
@@ -218,18 +218,25 @@ test("controlCommand isolates active line, skips bracketed paste, validates inpu
   }
   assert.deepEqual(f.bytes, []);
 
-  // Valid control command clears current line, writes plain single-line command, then submits CR.
+  // Valid control command clears line as separate bytes, writes bracketed command, then submits CR.
   assert.equal(await f.ref.current.controlCommand("  /model claude-opus-4-6  "), true);
-  assert.deepEqual(f.bytes, ["\x15\x0b", "/model claude-opus-4-6", "\r"]);
+  assert.deepEqual(f.bytes, ["\x15", "\x0b", "\x1b[200~/model claude-opus-4-6\x1b[201~", "\r"]);
   assert.deepEqual(f.errors, []);
+
+  // Without bracketedPasteMode, controlCommand falls back to plain single-line text after clearing line.
+  f.bytes.length = 0;
+  f.term.modes.bracketedPasteMode = false;
+  assert.equal(await f.ref.current.controlCommand("/model claude-opus-4-6"), true);
+  assert.deepEqual(f.bytes, ["\x15", "\x0b", "/model claude-opus-4-6", "\r"]);
+  f.term.modes.bracketedPasteMode = true;
 
   // Disconnect between command write and CR reports unknownDelivery and aborts submission.
   f.bytes.length = 0;
   const inflight = f.ref.current.controlCommand("/effort high");
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  await new Promise((resolve) => setTimeout(resolve, 100));
   f.props.connected = false; f.h.render();
   assert.equal(await inflight, false);
-  assert.deepEqual(f.bytes, ["\x15\x0b", "/effort high"]);
+  assert.deepEqual(f.bytes, ["\x15", "\x0b", "\x1b[200~/effort high\x1b[201~"]);
   assert.deepEqual(f.errors, ["unknownDelivery"]);
   f.h.dispose();
 });

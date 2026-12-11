@@ -6,6 +6,7 @@ import type {
   HistoryToolEvent,
 } from "../../../shared/types/index";
 import type { ReplayEvent, ReplayEventStatus } from "../api/replayStore";
+import { splitPromptContext } from "../../../shared/lib/promptContext";
 
 export type ReplayProgressStatus = ReplayEventStatus | "incomplete";
 export type ReplayProgressStepKind =
@@ -134,18 +135,14 @@ interface UserPromptInfo {
 
 // CLI 注入到用户消息里的上下文块，不属于用户真实输入。
 const PROMPT_NOISE_TAGS = [
-  "system-reminder",
   "local-command-caveat",
   "local-command-stdout",
   "local-command-stderr",
   "command-name",
   "command-message",
   "command-args",
-  "session-context",
   "current-state",
   "workflow",
-  "codex_internal_context",
-  "environment_context",
   "user_instructions",
   "user-prompt-submit-hook",
   "ide_selection",
@@ -154,16 +151,16 @@ const PROMPT_NOISE_TAGS = [
   "bash-stdout",
   "bash-stderr",
 ];
-const INJECTED_PROMPT_LINE = /^#*\s*(?:agents\.md instructions for |base directory for this skill|system prompt|developer instructions)/i;
 
 function tagContent(text: string, tag: string): string | null {
   const match = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, "i").exec(text);
   return match ? match[1].trim() : null;
 }
 
-// 从一条用户消息中还原用户真实输入：去掉注入上下文与图片占位，斜杠命令还原为 `/cmd args`。
-export function cleanUserPromptText(raw: string | null | undefined): UserPromptInfo {
+// 结构化 text 分块已由来源分类；仅旧快照和 Hook 再拆上下文，避免重删用户主动引用的包装。
+export function cleanUserPromptText(raw: string | null | undefined, classifiedText = false): UserPromptInfo {
   let text = (raw ?? "").replace(/\r\n?/g, "\n");
+  if (!classifiedText) text = splitPromptContext(text).filter((part) => part.kind === "text").map((part) => part.content).join("\n");
   const localOutput = tagContent(text, "local-command-stdout") ?? tagContent(text, "local-command-stderr");
   const commandName = tagContent(text, "command-name");
   const commandArgs = tagContent(text, "command-args");
@@ -180,7 +177,6 @@ export function cleanUserPromptText(raw: string | null | undefined): UserPromptI
       .replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, "i"), " ");
   }
   text = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-  if (INJECTED_PROMPT_LINE.test(text.split("\n", 1)[0] ?? "")) text = "";
 
   if (commandName) {
     const command = commandName.startsWith("/") ? commandName : `/${commandName}`;
@@ -191,6 +187,7 @@ export function cleanUserPromptText(raw: string | null | undefined): UserPromptI
   return { text, images, localOutput: text ? null : localOutput };
 }
 
+// 非空 text 分块优先于扁平正文；注入分块不能重新进入进展标题。
 function extractHistoryUserPrompt(message: HistoryMessage): UserPromptInfo {
   const parts = message.parts ?? [];
   if (parts.length > 0 && !parts.some((part) => part.kind === "text")) {
@@ -199,7 +196,7 @@ function extractHistoryUserPrompt(message: HistoryMessage): UserPromptInfo {
   const content = parts.length > 0
     ? parts.filter((part) => part.kind === "text").map((part) => part.content).join("\n\n")
     : message.content;
-  return cleanUserPromptText(content);
+  return cleanUserPromptText(content, parts.length > 0);
 }
 
 function promptMatchKey(text: string): string {

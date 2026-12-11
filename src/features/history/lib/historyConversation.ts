@@ -3,32 +3,8 @@ import type {
   HistoryMessagePart,
   HistoryMessagePartKind,
 } from "../../../shared/types/index";
-
-const INJECTED_PROMPT_MARKERS = [
-  "<system-reminder",
-  "<codex_internal_context",
-  "<session-context",
-  "<skills_instructions",
-  "<permissions instructions",
-  "<environment_context>",
-  "<collaboration_mode>",
-  "<workflow-state:",
-  "### available skills",
-] as const;
-
-export function isInjectedPromptContent(content: string): boolean {
-  const trimmed = content.trimStart();
-  const lowerTrimmed = trimmed.toLowerCase();
-  const firstLine = lowerTrimmed.split(/\r?\n/, 1)[0]?.replace(/^#+\s*/, "").trim() ?? "";
-  return (
-    firstLine.startsWith("agents.md instructions for ")
-    || firstLine.startsWith("base directory for this skill:")
-    || firstLine.startsWith("base directory for this skill ")
-    || firstLine.startsWith("system prompt")
-    || firstLine.startsWith("developer instructions")
-    || INJECTED_PROMPT_MARKERS.some((marker) => lowerTrimmed.includes(marker))
-  );
-}
+import { splitPromptContext } from "../../../shared/lib/promptContext";
+export { isInjectedPromptContent } from "../../../shared/lib/promptContext";
 
 export function normalizeHistoryMessageRole(role: string): "user" | "assistant" | "other" {
   const normalized = role.toLowerCase();
@@ -37,12 +13,12 @@ export function normalizeHistoryMessageRole(role: string): "user" | "assistant" 
   return "other";
 }
 
+// 旧快照缺少分块时复用上下文包装拆分；保留混合正文和原始消息坐标。
 export function fallbackHistoryMessageParts(message: HistoryMessage): HistoryMessagePart[] {
   const role = normalizeHistoryMessageRole(message.role);
+  if (role === "user" || role === "assistant") return splitPromptContext(message.content);
   let kind: HistoryMessagePartKind = "unknown";
-  if (isInjectedPromptContent(message.content)) kind = "system";
-  else if (role === "user" || role === "assistant") kind = "text";
-  else if (message.role.toLowerCase().includes("tool")) kind = "tool_result";
+  if (message.role.toLowerCase().includes("tool")) kind = "tool_result";
   else if (message.role.toLowerCase().includes("system")) kind = "system";
   return [{ kind, content: message.content }];
 }

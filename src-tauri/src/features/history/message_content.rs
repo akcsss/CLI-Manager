@@ -529,10 +529,23 @@ pub(super) fn is_title_noise_line(line: &str) -> bool {
         || lower.starts_with("budget:")
 }
 
+// 官方 Codex 的目录后缀可省略；这里只识别完整标题，不把普通讨论中的关键词当成注入。
+fn is_agents_instructions_title_line(line: &str) -> bool {
+    let normalized = line
+        .trim()
+        .trim_start_matches('#')
+        .trim()
+        .to_ascii_lowercase();
+    normalized == "agents.md instructions"
+        || normalized
+            .strip_prefix("agents.md instructions for ")
+            .is_some_and(|directory| !directory.trim().is_empty())
+}
+
 // 修剪标题前缀并识别 AGENTS、技能与系统开发者提示注入行。
 pub(super) fn is_injected_prompt_title_line(line: &str) -> bool {
     let normalized = line.trim_start_matches('#').trim().to_lowercase();
-    normalized.starts_with("agents.md instructions for ")
+    is_agents_instructions_title_line(line)
         || normalized.starts_with("base directory for this skill:")
         || normalized.starts_with("base directory for this skill ")
         || normalized.starts_with("system prompt")
@@ -572,31 +585,68 @@ pub(super) fn extract_role(value: &Value) -> Option<String> {
     None
 }
 
-// 按首行及锚定前缀标签识别注入提示正文，避免普通用户正文提及标签时被误判为系统消息。
-pub(super) fn is_injected_prompt_content(content: &str) -> bool {
+// 无来源元数据时只认开头的包装；完整包装保留其后的真实正文，标签讨论和 fenced 引用不匹配。
+fn injected_prompt_prefix_len(content: &str) -> Option<usize> {
     let trimmed = content.trim_start();
-    let lower = trimmed.to_lowercase();
+    let lower = trimmed.to_ascii_lowercase();
     let first_line = lower
         .lines()
         .next()
         .unwrap_or_default()
         .trim_start_matches('#')
         .trim();
-    is_injected_prompt_title_line(first_line)
-        || first_line.starts_with("base directory for this skill:")
+    if is_agents_instructions_title_line(first_line) {
+        let (_, after_title) = trimmed.split_once('\n')?;
+        let instructions = after_title.trim_start();
+        let lower_instructions = instructions.to_ascii_lowercase();
+        let body = lower_instructions.strip_prefix("<instructions>")?;
+        let close = body.find("</instructions>")? + "<INSTRUCTIONS>".len();
+        let end = content.len() - instructions.len() + close + "</INSTRUCTIONS>".len();
+        return content[end..]
+            .chars()
+            .next()
+            .is_none_or(char::is_whitespace)
+            .then_some(end);
+    }
+    if first_line.starts_with("base directory for this skill:")
         || first_line.starts_with("base directory for this skill ")
+        || first_line.starts_with("system prompt")
+        || first_line.starts_with("developer instructions")
         || first_line == "available skills"
         || first_line.starts_with("available skills:")
-        || lower.starts_with("<system-reminder")
-        || lower.starts_with("<codex_internal_context")
-        || lower.starts_with("<session-context")
-        || lower.starts_with("<skills_instructions")
-        || lower.starts_with("<permissions instructions")
-        || lower.starts_with("<environment_context>")
-        || lower.starts_with("<environment_context ")
-        || lower.starts_with("<collaboration_mode>")
-        || lower.starts_with("<collaboration_mode ")
         || lower.starts_with("<workflow-state:")
+    {
+        return Some(content.len());
+    }
+    if !lower.starts_with('<') {
+        return None;
+    }
+    for tag in [
+        "system-reminder",
+        "codex_internal_context",
+        "session-context",
+        "skills_instructions",
+        "permissions instructions",
+        "environment_context",
+        "collaboration_mode",
+    ] {
+        let open = format!("<{tag}");
+        if !lower.strip_prefix(&open).is_some_and(|rest| {
+            rest.starts_with('>') || rest.chars().next().is_some_and(char::is_whitespace)
+        }) {
+            continue;
+        }
+        let close = format!("</{tag}>");
+        return Some(lower.find(&close).map_or(content.len(), |index| {
+            content.len() - trimmed.len() + index + close.len()
+        }));
+    }
+    None
+}
+
+// 保留其他来源的前缀分类兼容性；Codex/Claude 混合正文在分块提取时另行拆分。
+pub(super) fn is_injected_prompt_content(content: &str) -> bool {
+    injected_prompt_prefix_len(content).is_some()
 }
 
 // 先识别注入系统内容，再依据消息角色选择默认分块类型。
@@ -734,7 +784,48 @@ pub(super) fn message_part_is_error(value: &Value) -> bool {
         .unwrap_or(false)
 }
 
-// 将内容数组或单值转换为分类分块，无法提取时使用扁平正文回退。
+// 来源种类优先于文本启发式；无元数据时拆开前置上下文，原始扁平正文和消息索引不变。
+fn classified_message_parts(
+    value: &Value,
+    role: &str,
+    content: String,
+    origin: Option<&str>,
+) -> Vec<HistoryMessagePart> {
+    let mut kind = message_part_kind(value, role, &content);
+    let proven_context = origin.is_some_and(|kind| {
+        kind.ends_with(".instructions") || kind == "environments.environment_context"
+    });
+    let proven_user_text =
+        role == "user" && origin == Some("user.text") && matches!(kind, "text" | "system");
+    if proven_context {
+        kind = "system";
+    } else if proven_user_text {
+        kind = "text";
+    }
+    if !proven_context && !proven_user_text && kind == "system" {
+        let mut parts = Vec::new();
+        let mut remaining = content.as_str();
+        while let Some(end) = injected_prompt_prefix_len(remaining).filter(|end| *end > 0) {
+            parts.push(fallback_history_message_part("system", &remaining[..end]));
+            remaining = &remaining[end..];
+        }
+        if !parts.is_empty() {
+            if !remaining.trim().is_empty() {
+                parts.push(fallback_history_message_part(role, remaining.trim()));
+            }
+            return parts;
+        }
+    }
+    vec![HistoryMessagePart {
+        kind: kind.to_string(),
+        content,
+        tool_name: message_part_tool_name(value),
+        call_id: message_part_call_id(value),
+        is_error: kind == "tool_result" && message_part_is_error(value),
+    }]
+}
+
+// 将内容数组或单值转换为分类分块；来源数组必须与原始 content 等长，避免空块过滤后索引错位。
 pub(super) fn extract_message_parts(
     value: &Value,
     role: &str,
@@ -745,32 +836,29 @@ pub(super) fn extract_message_parts(
         .and_then(|message| message.get("content"))
         .or_else(|| value.get("content"));
     let Some(content_value) = content_value else {
-        let kind = message_part_kind(value, role, flat_content);
-        return vec![HistoryMessagePart {
-            kind: kind.to_string(),
-            content: flat_content.to_string(),
-            tool_name: message_part_tool_name(value),
-            call_id: message_part_call_id(value),
-            is_error: kind == "tool_result" && message_part_is_error(value),
-        }];
+        return classified_message_parts(value, role, flat_content.to_string(), None);
     };
 
     let values: Vec<&Value> = match content_value {
         Value::Array(items) => items.iter().collect(),
         other => vec![other],
     };
+    let origins = value
+        .get("message")
+        .unwrap_or(value)
+        .get("internal_chat_message_metadata_passthrough")
+        .and_then(|metadata| metadata.get("content_item_kinds"))
+        .and_then(Value::as_array)
+        .filter(|kinds| kinds.len() == values.len());
     let parts: Vec<HistoryMessagePart> = values
         .into_iter()
-        .filter_map(|part| {
-            let content = extract_message_part_content(part)?;
-            let kind = message_part_kind(part, role, &content);
-            Some(HistoryMessagePart {
-                kind: kind.to_string(),
-                content,
-                tool_name: message_part_tool_name(part),
-                call_id: message_part_call_id(part),
-                is_error: kind == "tool_result" && message_part_is_error(part),
-            })
+        .enumerate()
+        .flat_map(|(index, part)| {
+            let Some(content) = extract_message_part_content(part) else {
+                return Vec::new();
+            };
+            let origin = origins.and_then(|kinds| kinds[index].as_str());
+            classified_message_parts(part, role, content, origin)
         })
         .collect();
     if parts.is_empty() {

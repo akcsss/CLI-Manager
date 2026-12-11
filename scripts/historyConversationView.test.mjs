@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { build } from "esbuild";
+
+const compiled = await build({
+  entryPoints: ["src/features/history/lib/historyConversation.ts"],
+  bundle: true, write: false, platform: "node", format: "esm",
+});
+const { conversationText, effectiveHistoryMessageParts, isInjectedPromptContent } = await import(
+  `data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString("base64")}`
+);
 
 const detailSource = readFileSync(
   new URL("../src/features/history/components/SessionDetailPane.tsx", import.meta.url),
@@ -44,8 +53,37 @@ test("conversation keeps only visible user and assistant text", () => {
   assert.match(conversationSource, /if \(role !== "user" && role !== "assistant"\) return false;/);
   assert.match(detailSource, /if \(textParts\.length === 0\) return;/);
   assert.match(detailSource, /isConversationVisibleMessage/);
-  assert.match(conversationSource, /firstLine\.startsWith\("base directory for this skill:"\)/);
   assert.match(normalizationSource, /parts: parts\.length > 0 \? parts : undefined/);
+});
+
+test("old snapshots share AGENTS wrapper filtering and preserve mixed real text", () => {
+  for (const title of ["# AGENTS.md instructions", "# AGENTS.md instructions for F:/项目"]) {
+    const context = `${title}\n\n<INSTRUCTIONS>internal rules</INSTRUCTIONS>`;
+    assert.equal(isInjectedPromptContent(context), true);
+    assert.equal(conversationText({ role: "user", content: context }), "");
+    const content = `${context}\n\nActual task`;
+    assert.equal(isInjectedPromptContent(content), false);
+    assert.equal(conversationText({ role: "user", content }), "Actual task");
+    assert.deepEqual(effectiveHistoryMessageParts({ role: "user", content }).map(part => part.kind), ["system", "text"]);
+  }
+});
+
+test("ordinary questions and fenced marker examples survive snapshot fallback", () => {
+  for (const content of [
+    "Why does Codex inject # AGENTS.md instructions and <environment_context>?",
+    "# AGENTS.md instructions\nWhat does this heading mean?",
+    "```text\n# AGENTS.md instructions\n<INSTRUCTIONS>example</INSTRUCTIONS>\n```\nExplain this.",
+    "Please explain <environment_context>example</environment_context>.",
+  ]) {
+    assert.equal(isInjectedPromptContent(content), false);
+    assert.equal(conversationText({ role: "user", content }), content);
+  }
+});
+
+test("normalized text parts retain provenance even when users quote complete context wrappers", () => {
+  const content = "# AGENTS.md instructions\n<INSTRUCTIONS>example</INSTRUCTIONS>";
+  assert.equal(conversationText({ role: "user", content, parts: [{ kind: "text", content }] }), content);
+  assert.equal(conversationText({ role: "user", content, parts: [{ kind: "system", content }] }), "");
 });
 
 test("search and cross-view jumps keep the conversation view targetable", () => {
