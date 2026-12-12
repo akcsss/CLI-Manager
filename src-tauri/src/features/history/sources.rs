@@ -280,6 +280,17 @@ const SOURCES: &[SourceSpec] = &[
         default_leaf: ".pi",
     },
     SourceSpec {
+        id: "omp",
+        default_label: "Oh My Pi",
+        aliases: &[],
+        location: SESSION_ROOT,
+        capabilities: CapabilitySpec {
+            resume: "supported",
+            ..NATIVE_READONLY_FILE
+        },
+        default_leaf: ".omp/agent",
+    },
+    SourceSpec {
         id: "opencode",
         default_label: "OpenCode",
         aliases: &[],
@@ -600,14 +611,14 @@ fn environment_for_path(path: &Path) -> HistorySourceEnvironment {
 mod tests {
     use super::*;
 
-    // 十二种现有来源显式开放会话删除，通用读取模板不自动获得其他写入权限。
+    // OMP 有独立的附件与租约，保留只读，其余来源维持原删除契约。
     #[test]
     fn descriptors_support_deletion_without_enabling_other_mutations() {
         let descriptors = history_sources_list_descriptors();
-        assert_eq!(descriptors.len(), 12);
+        assert_eq!(descriptors.len(), 13);
         for descriptor in descriptors {
             assert_eq!(
-                descriptor.capabilities.delete, "supported",
+                descriptor.capabilities.delete, if descriptor.id == "omp" { "planned" } else { "supported" },
                 "{}",
                 descriptor.id
             );
@@ -632,7 +643,7 @@ mod tests {
     // 验证来源注册表数量与 Kiro 位置类型保持约定。
     fn descriptors_keep_source_registry_size() {
         let descriptors = history_sources_list_descriptors();
-        assert_eq!(descriptors.len(), 12);
+        assert_eq!(descriptors.len(), 13);
         let kiro = descriptors
             .iter()
             .find(|descriptor| descriptor.id == "kiro")

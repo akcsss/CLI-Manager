@@ -140,6 +140,7 @@ pub(super) fn history_source_base(source: &str, roots: &HistoryRoots) -> Result<
         "grok" => Ok(resolve_grok_history_root(roots)),
         "kimi" => Ok(kimi::resolve_kimi_history_root(roots)),
         "pi" => Ok(resolve_pi_history_root()),
+        "omp" => Ok(super::roots::resolve_omp_history_root()),
         "kiro" => Ok(resolve_kiro_history_root()),
         "cursor" => Ok(resolve_cursor_history_root()),
         _ => Err("unsupported_history_source".to_string()),

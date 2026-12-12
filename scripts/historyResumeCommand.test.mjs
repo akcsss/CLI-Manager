@@ -88,3 +88,11 @@ test("other history sources keep their existing command builders", () => {
     "grok --resume grok-session",
   );
 });
+
+test("OMP resumes only the chosen default-profile ID and rejects shell syntax", () => {
+  const project = { cli_tool: "omp", startup_cmd: "", cli_args: "--profile other --resume different" };
+  assert.equal(buildHistoryResumeCommand({ source: "omp", session_id: "session-0197" }, project), "omp --resume session-0197");
+  for (const session_id of ["-o", "", "a;exit", "a|b", "a b", "$(pwd)"]) {
+    assert.equal(buildHistoryResumeCommand({ source: "omp", session_id }, project), null);
+  }
+});

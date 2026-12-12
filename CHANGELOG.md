@@ -6,6 +6,19 @@
 
 - 修复桌面窗口最小化或隐藏到托盘后，远程输入明显变慢、连续发送时偶尔只粘贴却不提交的问题（[#302](https://github.com/dark-hxx/CLI-Manager/issues/302)）。桌面端收到命令即唤醒处理，并在后台及时转发终端回显。
 
+### Oh My Pi 与终端显示
+
+- 新增 Oh My Pi（`omp`）工具及独立历史来源，可浏览、搜索默认目录中的会话并按 ID 恢复（[#251](https://github.com/dark-hxx/CLI-Manager/issues/251)）。
+- 显式启动 OMP 的终端保留原始颜色和提示输出，不再套用 Pi 的输出过滤和通用 TUI 背景重绘（[#264](https://github.com/dark-hxx/CLI-Manager/issues/264)）。
+
+### SSH 主机与文件传输
+
+- 双栏文件浏览器支持右键复制路径、打开目录、添加上传、下载及确认删除远程条目；SSH 主机设置新增临时本地端口转发及停止操作（[#226](https://github.com/dark-hxx/CLI-Manager/issues/226)）。
+
+### 历史会话
+
+- 宽屏下左侧切换项目、中间查看及恢复、右侧筛选会话，窄屏保留项目下拉。切换目录时清除旧详情和搜索命中，底部可填写标题并在选中目录新建会话（[#266](https://github.com/dark-hxx/CLI-Manager/issues/266)）。
+
 ## [TEMP] - 2026-12-05
 
 ### 对话上下文过滤

@@ -53,9 +53,14 @@ function session(source = "pi", id = "parent", overrides = {}) {
   };
 }
 
-test("all twelve readers explicitly support deletion without enabling other writers", () => {
-  assert.deepEqual(HISTORY_SOURCE_DESCRIPTORS.map((item) => item.id).sort(), [...allSources].sort());
+test("twelve existing readers keep deletion; OMP remains read-only", () => {
+  assert.deepEqual(HISTORY_SOURCE_DESCRIPTORS.map((item) => item.id).sort(), [...allSources, "omp"].sort());
   for (const descriptor of HISTORY_SOURCE_DESCRIPTORS) {
+    if (descriptor.id === "omp") {
+      assert.equal(descriptor.capabilities.delete, "planned");
+      assert.equal(getHistoryDeletionBlockReason(session("omp")), "unsupported_history_mutation_source");
+      continue;
+    }
     assert.equal(descriptor.capabilities.delete, "supported", descriptor.id);
     assert.equal(descriptor.capabilities.edit, "planned", descriptor.id);
     assert.equal(descriptor.capabilities.convertTo, ["claude", "codex"].includes(descriptor.id) ? "supported" : "planned");

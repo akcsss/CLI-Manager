@@ -56,7 +56,7 @@ import { useTerminalStore } from "../state";
 import { isTerminalMarkdownPreviewSupported } from "../components/TerminalMarkdownPreview";
 import {
   createTerminalCliContext, isClaudeTerminalContext, isCodexTerminalContext, isGrokLaunchCommand,
-  isGrokRuntimeContext, isGrokTerminalContext, isOpenCodeTerminalContext,
+  isGrokRuntimeContext, isGrokTerminalContext, isOmpTerminalContext, isOpenCodeTerminalContext,
 } from "../browser/TerminalCliContext";
 import { createTerminalMouseInteractionOptions } from "../browser/TerminalMouseInteraction";
 import { resolveTerminalNewlineKeyEvent } from "../browser/TerminalNewlineShortcut";
@@ -388,7 +388,9 @@ export function useXTermController({ sessionId, isActive = true, isVisible = tru
       (message, payload) => logInfo(message, payload),
     );
   }
-  piTerminalCompatibilityRef.current.updateContext(getSessionToolContext());
+  const sessionToolContext = getSessionToolContext();
+  const nativeOmpColors = isOmpTerminalContext(sessionToolContext);
+  piTerminalCompatibilityRef.current.updateContext(sessionToolContext);
 
   const {
     syncWebglRenderer,
@@ -673,7 +675,9 @@ export function useXTermController({ sessionId, isActive = true, isVisible = tru
       getTerminalTheme(terminalThemeName, resolvedTheme, lightThemePalette, darkThemePalette),
       terminalTextColor,
     );
-    const minimumContrastRatio = getTerminalMinimumContrastRatio(baseTheme, isTransparent);
+    // OMP supplies the foreground/background pairs. Preserve the image contrast floor on transparent terminals.
+    const minimumContrastRatio = nativeOmpColors && !isTransparent
+      ? 1 : getTerminalMinimumContrastRatio(baseTheme, isTransparent);
     const nextTheme = isTransparent ? applyTransparency(baseTheme, background.overlayDarken) : baseTheme;
     terminal.options.theme = withVisibleSelectionTheme(nextTheme, searchOpen);
     if (terminal.options.minimumContrastRatio !== minimumContrastRatio) {
@@ -700,7 +704,7 @@ export function useXTermController({ sessionId, isActive = true, isVisible = tru
       tuiColorSync.normalize(terminal);
       tuiColorSync.schedule(terminal);
     }
-  }, [fontSize, effectiveFontFamily, effectiveTerminalScrollbackRows, resolvedTheme, terminalThemeName, terminalTextColor, terminalTuiUserColor, terminalTuiAssistantColor, lightThemePalette, darkThemePalette, isTransparent, background.overlayDarken, lowMemoryMode, disableHardwareAcceleration, linuxGraphicsDisableWebgl, searchOpen, tuiColorSync]);
+  }, [fontSize, effectiveFontFamily, effectiveTerminalScrollbackRows, resolvedTheme, terminalThemeName, terminalTextColor, terminalTuiUserColor, terminalTuiAssistantColor, lightThemePalette, darkThemePalette, isTransparent, background.overlayDarken, lowMemoryMode, disableHardwareAcceleration, linuxGraphicsDisableWebgl, searchOpen, tuiColorSync, nativeOmpColors]);
 
   useLayoutEffect(() => {
     let restoreFrame: number | null = null;
@@ -929,7 +933,8 @@ export function useXTermController({ sessionId, isActive = true, isVisible = tru
       scrollback: effectiveTerminalScrollbackRows,
       scrollOnEraseInDisplay: true,
       allowProposedApi: true,
-      minimumContrastRatio: getTerminalMinimumContrastRatio(baseTheme, isTransparentRef.current),
+      minimumContrastRatio: nativeOmpColors && !isTransparentRef.current
+        ? 1 : getTerminalMinimumContrastRatio(baseTheme, isTransparentRef.current),
       // xterm cannot toggle transparency after construction, so keep it enabled
       // even though WebGL is disabled while a background image is active.
       allowTransparency: true,

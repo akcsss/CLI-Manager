@@ -9,6 +9,7 @@ import {
   isClaudeTerminalContext,
   isCodexTerminalContext,
   isPiTerminalContext,
+  isOmpTerminalContext,
   type TerminalCliContext,
 } from "../browser/TerminalCliContext";
 
@@ -41,6 +42,7 @@ export function createTerminalTuiColorSyncController(
     // affects rendered cells. Defer that expensive work until the tab is visible.
     if (!options.isVisible) return;
     const context = options.getContext();
+    if (isOmpTerminalContext(context)) return;
     const isClaudeContext = isClaudeTerminalContext(context);
     const isPiContext = isPiTerminalContext(context);
     const hasContextualTuiPrompt = (

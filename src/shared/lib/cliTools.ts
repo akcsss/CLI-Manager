@@ -170,6 +170,15 @@ export const CLI_TOOL_DESCRIPTORS: readonly CliToolDescriptor[] = [
     historySourceId: "pi",
   },
   {
+    id: "omp",
+    command: "omp",
+    label: "Oh My Pi",
+    icon: "pi",
+    vendor: null,
+    imagePasteMode: "at",
+    historySourceId: "omp",
+  },
+  {
     id: "zcode",
     command: "zcode",
     label: "ZCode",
@@ -247,6 +256,7 @@ const HISTORY_SOURCE_ICON_KEYS: Partial<Record<HistorySourceId, CliToolIconKey>>
   grok: "grok",
   kimi: "kimi",
   pi: "pi",
+  omp: "pi",
   opencode: "opencode",
   kiro: "kiro",
   cursor: "cursor",
@@ -272,6 +282,11 @@ export function isAgyCommand(command?: string | null): boolean {
 
 function commandMatches(cliTool: string, command: string): boolean {
   if (command === "agy") return isAgyCommand(cliTool);
+  if (command === "omp") {
+    const first = cliTool.trim().match(/^(?:&[ \t]+)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))(?=\s|$)/);
+    const path = first?.[1] ?? first?.[2] ?? first?.[3] ?? "";
+    return /(?:^|[\\/])omp(?:\.(?:exe|cmd|bat|ps1))?$/i.test(path);
+  }
   const root = command.trim().split(/\s+/)[0];
   if (!root) return false;
   if (command.includes(" ") && cliTool.includes(command)) return true;

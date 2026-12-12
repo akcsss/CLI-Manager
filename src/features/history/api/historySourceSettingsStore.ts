@@ -45,6 +45,7 @@ function isSourceId(value: string): value is HistorySourceId {
     "grok",
     "kimi",
     "pi",
+    "omp",
     "opencode",
     "kiro",
     "cursor",

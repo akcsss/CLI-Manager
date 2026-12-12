@@ -30,10 +30,10 @@ for (const source of ["claude", "codex", "pi", "grok", "kimi", "opencode"]) {
     if (source === "opencode") assert.deepEqual(result.env, {});
   });
 }
-test("all twelve native sources have explicit resume support", () => {
-  assert.equal(HISTORY_SOURCE_DESCRIPTORS.length, 12);
+test("native source registry lists exactly the supported resume tools", () => {
+  assert.equal(HISTORY_SOURCE_DESCRIPTORS.length, 13);
   const supported = HISTORY_SOURCE_DESCRIPTORS.filter(s => s.capabilities.resume === "supported").map(s => s.id).sort();
-  assert.deepEqual(supported, ["claude", "codex", "grok", "kimi", "opencode", "pi"]);
+  assert.deepEqual(supported, ["antigravity", "claude", "codex", "grok", "kimi", "omp", "opencode", "pi"]);
 });
 test("WSL project matching rejects cross-distro and local lookalikes", () => {
   const entry = session("codex");

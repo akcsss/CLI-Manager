@@ -147,6 +147,40 @@ impl SshTransportSpec {
         }
     }
 
+    // 独占不执行远程命令的前台连接；停止此子进程不影响同一 Host 的其他终端。
+    pub(crate) fn build_forward_launch(
+        &self,
+        local: u16,
+        remote: u16,
+    ) -> Result<SshTransportLaunch, String> {
+        self.validate()?;
+        if local == 0 || remote == 0 || self.target().starts_with('-') {
+            return Err("ssh_forward_invalid".into());
+        }
+        if matches!(self.auth_mode.as_str(), "interactive" | "password_prompt") {
+            return Err("ssh_forward_auth".into());
+        }
+        let mut args = vec!["-N".into(), "-T".into()];
+        for option in [
+            "ControlMaster=no", "ControlPath=none", "ForkAfterAuthentication=no",
+            "ExitOnForwardFailure=yes", "StrictHostKeyChecking=yes",
+            if self.auth_mode == "credential_ref" { "BatchMode=no" } else { "BatchMode=yes" },
+        ] {
+            args.extend(["-o".into(), option.to_string()]);
+        }
+        self.append_connection_args(&mut args, true);
+        self.append_auth_args(&mut args, true);
+        self.append_route_args(&mut args)?;
+        args.extend([
+            "-L".into(), format!("127.0.0.1:{local}:127.0.0.1:{remote}"), self.target(),
+        ]);
+        Ok(SshTransportLaunch {
+            executable: "ssh".into(),
+            args,
+            env: self.askpass_environment(false)?,
+        })
+    }
+
     // 构造强制分配 PTY 的 ssh -tt 参数，远端命令由调用方提供；凭据模式会启动允许终端回退的 broker。
     pub fn build_interactive_launch(
         &self,
@@ -598,5 +632,24 @@ mod tests {
             validate_remote_home_path("$HOME/agent"),
             Err(SshRemoteHomePathError::Invalid)
         );
+    }
+
+    #[test]
+    fn local_forward_is_loopback_only_and_does_not_start_a_shell() {
+        let value = spec("identity_file");
+        let launch = value.build_forward_launch(18080, 8080).unwrap();
+        assert!(launch.args.ends_with(&[
+            "-L".into(), "127.0.0.1:18080:127.0.0.1:8080".into(), value.target(),
+        ]));
+        for required in ["-N", "-T", "ExitOnForwardFailure=yes", "ControlPath=none",
+                         "StrictHostKeyChecking=yes", "-J", "bastion", "BatchMode=yes"] {
+            assert!(launch.args.iter().any(|arg| arg == required), "{required}");
+        }
+        assert!(value.build_forward_launch(0, 80).is_err());
+        assert!(value.build_forward_launch(8000, 0).is_err());
+        assert!(spec("password_prompt").build_forward_launch(8000, 80).is_err());
+        let mut invalid = value;
+        invalid.config_alias = "-V".into();
+        assert!(invalid.build_forward_launch(8000, 80).is_err());
     }
 }
