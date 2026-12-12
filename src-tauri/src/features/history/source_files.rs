@@ -473,6 +473,37 @@ pub(super) fn collect_pi_session_files(root: &Path) -> Vec<SessionFileRef> {
         .collect()
 }
 
+// OMP 仅索引 sessions/<project>/*.jsonl，不递归读取附件、子代理和目录链接。
+pub(super) fn collect_omp_session_files(root: &Path) -> Vec<SessionFileRef> {
+    let sessions = root.join("sessions");
+    if !sessions.is_dir() || sessions.is_symlink() {
+        return Vec::new();
+    }
+    let mut files = Vec::new();
+    for project in read_dir_entries(&sessions) {
+        if !project.file_type().is_ok_and(|kind| kind.is_dir()) {
+            continue;
+        }
+        for entry in read_dir_entries(&project.path()) {
+            let path = entry.path();
+            if !entry.file_type().is_ok_and(|kind| kind.is_file()) || !is_jsonl(&path) {
+                continue;
+            }
+            let Some(meta) = super::source_metadata::pi_session_meta(&path) else { continue };
+            let Some(id) = super::pi_string_by_keys(&meta, &["sessionId", "session_id", "id"]) else { continue };
+            if !looks_like_pi_session_file(&path) {
+                continue;
+            }
+            files.push(SessionFileRef {
+                source: "omp".to_string(),
+                project_key: super::extract_cwd(&meta).as_deref().and_then(project_key_from_cwd).unwrap_or(id),
+                path,
+            });
+        }
+    }
+    files
+}
+
 // 递归收集符合 Kiro 内容结构的 JSON 会话，排除 sessions.json 索引。
 pub(super) fn collect_kiro_session_files(root: &Path) -> Vec<SessionFileRef> {
     if !root.exists() {

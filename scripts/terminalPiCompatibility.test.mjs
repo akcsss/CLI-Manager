@@ -324,7 +324,7 @@ test("live, replay, reset, and serialized snapshot use the shared transform", ()
   assert.match(displaySource, /const transformed = colorQueries\.feed\(transformOutputRef\.current\(combined\),/);
   assert.match(displaySource, /const transformed = colorQueries\.feed\(transformOutputRef\.current\(text\),/);
   assert.match(displaySource, /if \(first\.reset\) \{\s*outputDiagnosticsRef\?\.current\?\.reset\(\);/);
-  assert.match(componentSource, /const restoredOutput = displayTransformOutputRef\.current\(initialTerminalOutput\);[\s\S]*?terminal\.write\(`\$\{restoredOutput\}/);
+  assert.match(componentSource, /const restoredOutput = displayTransformOutputRef\.current\(restoreTerminalSnapshot\(initialTerminalOutput\)\);[\s\S]*?terminal\.write\(`\$\{restoredOutput\}/);
   assert.match(componentSource, /displayTransformOutputRef\.current = \(text\) => processCodexCursorVisibility\(/);
   assert.match(componentSource, /const processCodexCursorVisibility = \(text: string\) =>/);
   assert.match(componentSource, /hideCodexRuntimeCursorRef\.current/);
@@ -332,4 +332,14 @@ test("live, replay, reset, and serialized snapshot use the shared transform", ()
   assert.match(componentSource, /const focusTerminalWithCodexCursorPolicy = \(terminal: Terminal\) =>/);
   assert.doesNotMatch(componentSource, /stabilizeCodexCursorVisibility|codexVisualCursor|resolveStableTuiCursorAnchor/);
   assert.doesNotMatch(componentSource, /normalizeToolBackgrounds|toolPendingBg|toolSuccessBg|toolErrorBg/);
+});
+
+test("OMP never inherits Pi background and advisory rewriting from a matching banner", () => {
+  const raw = `\x1b[48;2;40;40;50m${PI_MCP_ADVISORY}\x1b[0m`;
+  for (const startupCmd of ["omp", "omp --resume 123", '& "C:\\My CLI\\omp.cmd"']) {
+    const adapter = createPiTerminalCompatibility("omp-test", () => {}, false);
+    adapter.updateContext({ ...PI_CONTEXT, sessionTool: "omp", startupCmd, outputHint: "pi v1.2.3" });
+    adapter.onFrame({}, "pi v1.2.3", "pi v1.2.3");
+    assert.equal(adapter.transformOutput(raw), raw);
+  }
 });

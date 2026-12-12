@@ -1,0 +1,15 @@
+{
+  "id": "ssh-transfer",
+  "name": "ssh-transfer",
+  "title": "SSH 文件菜单与端口转发",
+  "status": "in_progress",
+  "dev_type": "fullstack",
+  "createdAt": "2026-12-12",
+  "branch": "feat/omp-ssh-history",
+  "base_commit": "a9e183cb",
+  "targetVersion": "1.5.5",
+  "issues": [
+    226
+  ],
+  "verification": "verification.md"
+}

@@ -316,6 +316,11 @@ pub(super) fn resolve_grok_history_root(roots: &HistoryRoots) -> PathBuf {
     })
 }
 
+// 仅扫描本机 OMP 默认配置，命名 profile 不能混入默认身份。
+pub(super) fn resolve_omp_history_root() -> PathBuf {
+    detect_home_dir().unwrap_or_default().join(".omp").join("agent")
+}
+
 // 定位用户目录下的 Pi agent 根目录。
 pub(super) fn resolve_pi_history_root() -> PathBuf {
     detect_home_dir()

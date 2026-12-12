@@ -197,7 +197,7 @@ pub(super) fn looks_like_pi_session_file(path: &Path) -> bool {
         })
 }
 
-// 向上查找首个 sessions 目录并验证其上级为 .pi/agent。
+// 向上查找首个 sessions 目录并验证其上级为 .pi/agent 或 .omp/agent。
 pub(super) fn path_is_pi_session_tree(path: &Path) -> bool {
     let mut current = path.parent();
     while let Some(dir) = current {
@@ -212,7 +212,10 @@ pub(super) fn path_is_pi_session_tree(path: &Path) -> bool {
                 .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("agent"))
                 && pi
                     .and_then(Path::file_name)
-                    .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(".pi"));
+                    .is_some_and(|name| {
+                        let name = name.to_string_lossy();
+                        name.eq_ignore_ascii_case(".pi") || name.eq_ignore_ascii_case(".omp")
+                    });
         }
         current = dir.parent();
     }

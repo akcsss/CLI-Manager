@@ -4,6 +4,7 @@ import type { TerminalBinaryFrame } from "../transport/PtyHostSocket";
 import {
   containsPiOutputSignature,
   isPiTerminalContext,
+  isOmpTerminalContext,
   type TerminalCliContext,
 } from "./TerminalCliContext";
 import { createPiAnsiTransform } from "./TerminalPiAnsiTransform";
@@ -38,6 +39,7 @@ export function createPiTerminalCompatibility(
   diagnosticsEnabled = import.meta.env.DEV,
 ): PiTerminalCompatibility {
   let piActive = false;
+  let preserveOmpOutput = false;
   let detectionTail = "";
   const ansiTransform = createPiAnsiTransform();
   const outputFilter = createPiOutputFilter();
@@ -52,7 +54,8 @@ export function createPiTerminalCompatibility(
   return {
     sessionId,
     updateContext(context) {
-      if (isPiTerminalContext(context)) activate();
+      preserveOmpOutput = isOmpTerminalContext(context);
+      if (!preserveOmpOutput && isPiTerminalContext(context)) activate();
     },
     resolveImeCompositionAnchor(terminal, anchor) {
       return piActive ? resolvePiImeCompositionAnchor(terminal, anchor) : anchor;
@@ -64,12 +67,12 @@ export function createPiTerminalCompatibility(
       return piActive;
     },
     transformOutput(text) {
-      if (!piActive) return text;
+      if (preserveOmpOutput || !piActive) return text;
       return ansiTransform.transform(outputFilter.transform(text));
     },
     onFrame(frame, rawText, normalizedText) {
       const detectionText = `${detectionTail}${rawText}`;
-      if (containsPiOutputSignature(detectionText)) activate();
+      if (!preserveOmpOutput && containsPiOutputSignature(detectionText)) activate();
       if (detectionText.includes(PI_DIAGNOSTIC_MARKER)) diagnostics.setActive(true);
       detectionTail = detectionText.slice(-DETECTION_TAIL_LIMIT);
       diagnostics.onFrame(frame, rawText, normalizedText);

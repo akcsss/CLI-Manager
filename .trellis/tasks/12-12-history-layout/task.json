@@ -1,0 +1,15 @@
+{
+  "id": "history-layout",
+  "name": "history-layout",
+  "title": "按项目浏览、恢复与新建会话",
+  "status": "in_progress",
+  "dev_type": "fullstack",
+  "createdAt": "2026-12-12",
+  "branch": "feat/omp-ssh-history",
+  "base_commit": "a9e183cb",
+  "targetVersion": "1.5.5",
+  "issues": [
+    266
+  ],
+  "verification": "verification.md"
+}

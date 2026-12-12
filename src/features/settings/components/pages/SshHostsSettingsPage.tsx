@@ -1,3 +1,4 @@
+import { SshPortForwards } from "./SshPortForwards";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -558,6 +559,7 @@ export function SshHostsSettingsPage({ searchValue, onTerminalOpened }: Props) {
           </button>
         </div>
       </div>
+      <SshPortForwards hosts={hosts} />
       {visibleAgentInstallJobs.length > 0 && (
         <section
           className="settings-template-panel space-y-2 p-3.5"

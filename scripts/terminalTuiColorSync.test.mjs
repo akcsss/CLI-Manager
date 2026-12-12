@@ -67,6 +67,7 @@ export function setDetectedContexts({ claude = false, pi = false } = {}) {
 export function isClaudeTerminalContext() { return claudeContext; }
 export function isCodexTerminalContext() { return false; }
 export function isPiTerminalContext() { return piContext; }
+export function isOmpTerminalContext(context) { return context.sessionTool === "omp"; }
 `);
 
 const source = readFileSync(new URL("../src/features/terminal/lib/terminalTuiColorSync.ts", import.meta.url), "utf8");
@@ -174,4 +175,15 @@ test("dark theme sessions keep normalization off for Claude and Pi", (t) => {
   controller.normalize({});
   assert.equal(tuiDisplayStub.lastNormalizeOptions.shouldEraseDarkBlocks, false);
   assert.equal(tuiDisplayStub.lastNormalizeOptions.shouldNormalize, false);
+});
+
+test("OMP preserves native cells even on a transparent light theme", () => {
+  tuiDisplayStub.resetNormalizeCalls();
+  const controller = createTerminalTuiColorSyncController(() => ({
+    ...createOptions(), isVisible: true, isLightTheme: true, isTransparent: true,
+    getContext: () => ({ sessionTool: "omp" }),
+  }));
+  controller.normalize({});
+  assert.equal(tuiDisplayStub.normalizeCalls, 0);
+  controller.dispose();
 });

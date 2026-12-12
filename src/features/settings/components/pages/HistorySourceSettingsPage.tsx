@@ -50,6 +50,7 @@ const HISTORY_SOURCE_ICONS = {
   grok: "grok",
   kimi: "kimi",
   pi: "pi",
+  omp: "pi",
   opencode: "opencode",
   kiro: "kiro",
   cursor: "cursor",

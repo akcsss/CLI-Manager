@@ -9,6 +9,7 @@ export type HistorySourceId =
   | "grok"
   | "kimi"
   | "pi"
+  | "omp"
   | "opencode"
   | "kiro"
   | "cursor"
@@ -286,6 +287,19 @@ export const HISTORY_SOURCE_DESCRIPTORS: readonly HistorySourceDescriptor[] = [
       batch: "batch-3",
       writer: "planned",
       note: "Read-only parser for ~/.pi/agent/sessions/**/*.jsonl; local resume uses pi --session <session-id>.",
+    },
+  },
+  {
+    id: "omp",
+    labelKey: "historySources.source.omp",
+    defaultLabel: "Oh My Pi",
+    locations: [sessionRootSlot],
+    capabilities: { ...jsonReaderCapabilities, resume: "supported" },
+    parserPlan: {
+      stage: "native",
+      batch: "batch-3",
+      writer: "planned",
+      note: "Default ~/.omp/agent/sessions JSONL; local resume by session ID.",
     },
   },
   {

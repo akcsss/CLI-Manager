@@ -35,6 +35,9 @@ pub(super) fn scan_pi_jsonl_session(
             continue;
         };
         match value.get("type").and_then(Value::as_str) {
+            Some("title") if line_index == 0 && value["v"] == 1 => {
+                title = pi_string_by_keys(&value, &["title"]);
+            }
             Some("session") => {
                 if session_id.is_none() {
                     session_id = pi_string_by_keys(&value, &["sessionId", "session_id", "id"]);

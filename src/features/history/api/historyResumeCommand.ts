@@ -221,6 +221,11 @@ export function buildHistoryResumeCommand(
   if (session.source === "opencode") {
     return appendSessionCliArgs(`opencode --session ${sessionId}`, "opencode", project);
   }
+  if (session.source === "omp") {
+    // Only default-profile files are indexed. Never pass untrusted IDs or a project's
+    // alternate --profile / --session-dir to this lookup.
+    return /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(sessionId) ? `omp --resume ${sessionId}` : null;
+  }
   if (session.source === "pi") {
     return appendSessionCliArgs(`pi --session ${sessionId}`, "pi", project);
   }

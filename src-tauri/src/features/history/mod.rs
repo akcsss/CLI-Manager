@@ -1194,7 +1194,7 @@ pub fn history_remote_close(
 #[tauri::command]
 // 枚举来源转换能力矩阵，仅将 Claude 与 Codex 互转标为可写。
 pub async fn history_get_conversion_matrix() -> Result<Vec<HistoryConversionMatrixItem>, String> {
-    const SOURCES: [&str; 12] = [
+    const SOURCES: [&str; 13] = [
         "claude",
         "codex",
         "gemini",
@@ -1203,6 +1203,7 @@ pub async fn history_get_conversion_matrix() -> Result<Vec<HistoryConversionMatr
         "grok",
         "kimi",
         "pi",
+        "omp",
         "opencode",
         "kiro",
         "cursor",

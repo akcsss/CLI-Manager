@@ -120,6 +120,11 @@ pub(super) fn scan_session_files(
             &kimi::resolve_kimi_history_root(roots),
         ));
     }
+    if source_filter.as_ref().map(|v| v == "omp").unwrap_or(true) {
+        files.extend(super::source_files::collect_omp_session_files(
+            &super::roots::resolve_omp_history_root(),
+        ));
+    }
     if source_filter.as_ref().map(|v| v == "pi").unwrap_or(true) {
         files.extend(collect_pi_session_files(&resolve_pi_history_root()));
     }

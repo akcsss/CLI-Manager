@@ -116,6 +116,14 @@ export const isClaudeOrCodexTerminalContext = (context: TerminalCliContext): boo
   isCodexTerminalContext(context) || isClaudeTerminalContext(context)
 );
 
+// OMP shares Pi output strings, not its palette or advisory filtering policy.
+export const isOmpTerminalContext = (context: TerminalCliContext): boolean => {
+  const tool = context.sessionTool || context.projectTool || "";
+  const executable = commandExecutableToken(context.startupCmd ?? "");
+  return /^omp(?:\.(?:cmd|exe|ps1|bat))?$/i.test(executable || tool)
+    || (!executable && !tool && context.titleTool === "omp");
+};
+
 export const isPiTerminalContext = ({
   projectTool,
   sessionTool,

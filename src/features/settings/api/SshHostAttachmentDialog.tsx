@@ -1,3 +1,5 @@
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "../../../shared/ui/context-menu";
+import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { dirname as localDirname, desktopDir, join as joinLocalPath } from "@tauri-apps/api/path";
@@ -379,6 +381,15 @@ export function SshHostAttachmentDialog({ open, host, onOpenChange }: Props) {
     });
   };
 
+  const copyEntryPath = async (path: string) => {
+    try {
+      await navigator.clipboard.writeText(path);
+      toast.success(t("ssh.file.copied"));
+    } catch {
+      toast.error(t("ssh.file.copyFailed"));
+    }
+  };
+
   const chooseFiles = async () => {
     setError(null);
     const selected = await openFileDialog({
@@ -726,31 +737,43 @@ export function SshHostAttachmentDialog({ open, host, onOpenChange }: Props) {
                     {localEntriesSorted.map((entry) => {
                       const selected = entry.kind === "file" && queuedPathKeys.has(localPathKey(localEntryPath(localPath, entry.name)));
                       return (
-                        <button
-                          key={entry.path}
-                          type="button"
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-surface-high disabled:cursor-default ${selected ? "bg-primary/10" : ""}`}
-                          disabled={transferring}
-                          aria-label={entry.kind === "directory"
-                            ? t("settings.sshHosts.attachmentDialog.openLocalDirectory", { name: entry.name })
-                            : selected
-                              ? t("settings.sshHosts.attachmentDialog.fileSelected", { name: entry.name })
-                              : t("settings.sshHosts.attachmentDialog.addLocalFile", { name: entry.name })}
-                          aria-pressed={entry.kind === "file" ? selected : undefined}
-                          onClick={() => entry.kind === "directory" ? void openLocalDirectory(entry) : void addLocalFile(entry)}
-                        >
-                          <img
-                            src={entry.kind === "directory" ? getMaterialFolderIcon(entry.name, false) : getMaterialFileIcon(entry.name)}
-                            alt=""
-                            width={16}
-                            height={16}
-                            className="shrink-0"
-                            draggable={false}
-                          />
-                          <span className="min-w-0 flex-1 truncate text-xs text-text-primary" title={entry.name}>{entry.name}</span>
-                          <span className="shrink-0 text-[10px] text-text-muted">{entry.kind === "directory" ? t("settings.sshHosts.attachmentDialog.directory") : formatBytes(entry.sizeBytes)}</span>
-                          {selected && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}
-                        </button>
+                        <ContextMenu key={`${localPath}:${entry.path}`}>
+                          <ContextMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-surface-high disabled:cursor-default ${selected ? "bg-primary/10" : ""}`}
+                              disabled={transferring}
+                              aria-label={entry.kind === "directory"
+                                ? t("settings.sshHosts.attachmentDialog.openLocalDirectory", { name: entry.name })
+                                : selected
+                                  ? t("settings.sshHosts.attachmentDialog.fileSelected", { name: entry.name })
+                                  : t("settings.sshHosts.attachmentDialog.addLocalFile", { name: entry.name })}
+                              aria-pressed={entry.kind === "file" ? selected : undefined}
+                              onClick={() => entry.kind === "directory" ? void openLocalDirectory(entry) : void addLocalFile(entry)}
+                            >
+                              <img
+                                src={entry.kind === "directory" ? getMaterialFolderIcon(entry.name, false) : getMaterialFileIcon(entry.name)}
+                                alt=""
+                                width={16}
+                                height={16}
+                                className="shrink-0"
+                                draggable={false}
+                              />
+                              <span className="min-w-0 flex-1 truncate text-xs text-text-primary" title={entry.name}>{entry.name}</span>
+                              <span className="shrink-0 text-[10px] text-text-muted">{entry.kind === "directory" ? t("settings.sshHosts.attachmentDialog.directory") : formatBytes(entry.sizeBytes)}</span>
+                              {selected && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}
+                            </button>
+                          </ContextMenuTrigger>
+                          <ContextMenuContent>
+                            <ContextMenuItem disabled={transferring} onSelect={() => entry.kind === "directory"
+                              ? void openLocalDirectory(entry) : void addLocalFile(entry)}>
+                              {t(entry.kind === "directory" ? "ssh.file.open" : "ssh.file.enqueue")}
+                            </ContextMenuItem>
+                            <ContextMenuItem onSelect={() => void copyEntryPath(localEntryPath(localPath, entry.name))}>
+                              {t("ssh.file.copyPath")}
+                            </ContextMenuItem>
+                          </ContextMenuContent>
+                        </ContextMenu>
                       );
                     })}
                   </div>
@@ -808,54 +831,70 @@ export function SshHostAttachmentDialog({ open, host, onOpenChange }: Props) {
                 ) : (
                   <div className="space-y-1">
                     {remoteEntries.map((entry) => (
-                      <div key={entry.path} className="flex w-full items-center gap-1 rounded-lg hover:bg-surface-high">
-                        <button
-                          type="button"
-                          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left disabled:cursor-default"
-                          disabled={entry.kind !== "directory" || transferring}
-                          aria-label={entry.kind === "directory"
-                            ? t("settings.sshHosts.attachmentDialog.openRemoteDirectory", { name: entry.name })
-                            : t("settings.sshHosts.attachmentDialog.remoteFile", { name: entry.name })}
-                          onClick={() => openRemoteDirectory(entry)}
-                        >
-                          <img
-                            src={entry.kind === "directory" ? getMaterialFolderIcon(entry.name, false) : getMaterialFileIcon(entry.name)}
-                            alt=""
-                            width={16}
-                            height={16}
-                            className="shrink-0"
-                            draggable={false}
-                          />
-                          <span className="min-w-0 flex-1 truncate text-xs text-text-primary" title={entry.name}>{entry.name}</span>
-                          <span className="shrink-0 text-[10px] text-text-muted">{entry.kind === "directory" ? t("settings.sshHosts.attachmentDialog.directory") : formatBytes(entry.sizeBytes)}</span>
-                        </button>
-                        <div className="flex shrink-0 items-center gap-0.5 pr-1">
-                          {entry.kind === "file" && (
+                      <ContextMenu key={`${hostId}:${rootPath}:${entry.path}`}>
+                        <ContextMenuTrigger asChild>
+                          <div tabIndex={0} className="flex w-full items-center gap-1 rounded-lg hover:bg-surface-high">
                             <button
                               type="button"
-                              className="ui-icon-button h-7 w-7 text-text-muted"
-                              aria-label={t("settings.sshHosts.attachmentDialog.downloadRemoteFile", { name: entry.name })}
-                              title={t("settings.sshHosts.attachmentDialog.downloadRemoteFile", { name: entry.name })}
-                              disabled={transferring}
-                              onClick={() => void downloadRemoteFile(entry)}
+                              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left disabled:pointer-events-none"
+                              disabled={entry.kind !== "directory" || transferring}
+                              aria-label={entry.kind === "directory"
+                                ? t("settings.sshHosts.attachmentDialog.openRemoteDirectory", { name: entry.name })
+                                : t("settings.sshHosts.attachmentDialog.remoteFile", { name: entry.name })}
+                              onClick={() => openRemoteDirectory(entry)}
                             >
-                              <Download className="h-3.5 w-3.5" />
+                              <img
+                                src={entry.kind === "directory" ? getMaterialFolderIcon(entry.name, false) : getMaterialFileIcon(entry.name)}
+                                alt=""
+                                width={16}
+                                height={16}
+                                className="shrink-0"
+                                draggable={false}
+                              />
+                              <span className="min-w-0 flex-1 truncate text-xs text-text-primary" title={entry.name}>{entry.name}</span>
+                              <span className="shrink-0 text-[10px] text-text-muted">{entry.kind === "directory" ? t("settings.sshHosts.attachmentDialog.directory") : formatBytes(entry.sizeBytes)}</span>
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            className="ui-icon-button h-7 w-7 text-text-muted hover:text-danger"
-                            aria-label={t("settings.sshHosts.attachmentDialog.deleteRemoteFile", { name: entry.name })}
-                            title={t("settings.sshHosts.attachmentDialog.deleteRemoteFile", { name: entry.name })}
-                            disabled={transferring}
-                            onClick={() => void deleteRemoteEntry(entry)}
-                          >
-                            {deletingPath === entry.path
-                              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              : <Trash2 className="h-3.5 w-3.5" />}
-                          </button>
-                        </div>
-                      </div>
+                            <div className="flex shrink-0 items-center gap-0.5 pr-1">
+                              {entry.kind === "file" && (
+                                <button
+                                  type="button"
+                                  className="ui-icon-button h-7 w-7 text-text-muted"
+                                  aria-label={t("settings.sshHosts.attachmentDialog.downloadRemoteFile", { name: entry.name })}
+                                  title={t("settings.sshHosts.attachmentDialog.downloadRemoteFile", { name: entry.name })}
+                                  disabled={transferring}
+                                  onClick={() => void downloadRemoteFile(entry)}
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="ui-icon-button h-7 w-7 text-text-muted hover:text-danger"
+                                aria-label={t("settings.sshHosts.attachmentDialog.deleteRemoteFile", { name: entry.name })}
+                                title={t("settings.sshHosts.attachmentDialog.deleteRemoteFile", { name: entry.name })}
+                                disabled={transferring}
+                                onClick={() => void deleteRemoteEntry(entry)}
+                              >
+                                {deletingPath === entry.path
+                                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  : <Trash2 className="h-3.5 w-3.5" />}
+                              </button>
+                            </div>
+                          </div>
+                        </ContextMenuTrigger>
+                        <ContextMenuContent>
+                          <ContextMenuItem disabled={transferring} onSelect={() => entry.kind === "directory"
+                            ? openRemoteDirectory(entry) : void downloadRemoteFile(entry)}>
+                            {t(entry.kind === "directory" ? "ssh.file.open" : "settings.sshHosts.attachmentDialog.downloadFile")}
+                          </ContextMenuItem>
+                          <ContextMenuItem onSelect={() => void copyEntryPath(joinRemotePath(rootPath, entry.path))}>
+                            {t("ssh.file.copyPath")}
+                          </ContextMenuItem>
+                          <ContextMenuItem danger disabled={transferring} onSelect={() => void deleteRemoteEntry(entry)}>
+                            {t("common.delete")}
+                          </ContextMenuItem>
+                        </ContextMenuContent>
+                      </ContextMenu>
                     ))}
                   </div>
                 )}

@@ -1056,3 +1056,26 @@ fn collect_gemini_session_files_reads_project_hash_folder() {
     assert_eq!(files[0].source, "gemini");
     assert_eq!(files[0].project_key, "hash-a");
 }
+
+#[test]
+fn omp_default_session_is_scoped_and_parsed_independently() {
+    let temp = TempDir::new().unwrap();
+    let root = temp.path().join(".omp/agent");
+    let path = root.join("sessions/demo/2026_0197.jsonl");
+    let lines = [
+        json!({"type":"title","v":1,"title":"Demo"}),
+        json!({"type":"session","version":3,"id":"0197","cwd":"/work/demo"}),
+        json!({"type":"message","id":"a","message":{"role":"user","content":"hello"}}),
+    ].map(|value| value.to_string()).join("\n");
+    write_text(&path, &lines);
+    write_text(&root.join("sessions/demo/2026_0197/subagent.jsonl"), &lines);
+    let files = super::super::source_files::collect_omp_session_files(&root);
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].source, "omp");
+    assert_eq!(files[0].project_key, "demo");
+    let (summary, _, messages) = scan_session_detail(&path);
+    assert_eq!(summary.session_id.as_deref(), Some("0197"));
+    assert_eq!(messages[0].content, "hello");
+    assert_eq!(scan_session_project(&path).cwd.as_deref(), Some("/work/demo"));
+    assert!(!is_single_file_delete_source("omp"));
+}

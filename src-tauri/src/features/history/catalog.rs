@@ -727,6 +727,9 @@ fn collect_catalog_files_with_context(roots: &HistoryRoots) -> CatalogScan {
         &super::kimi::resolve_kimi_history_root(roots),
     ));
     files.extend(collect_pi_session_files(&resolve_pi_history_root()));
+    files.extend(super::source_files::collect_omp_session_files(
+        &super::roots::resolve_omp_history_root(),
+    ));
     files.extend(collect_kiro_session_files(&resolve_kiro_history_root()));
     for root in resolve_cline_history_roots() {
         files.extend(collect_cline_session_files(&root));
