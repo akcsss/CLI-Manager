@@ -117,45 +117,7 @@
   border-radius: 999px;
   background: var(--primary);
 }
-.settings-nav-item[data-selected="true"] svg { color: var(--primary); }
-/* 方案 B：Raycast 低饱和微透色块使用独立 --nav-tile-* 变量，不继承选中态单色染色。 */
-.settings-nav-tile {
-  --nav-tile-bg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 13%, transparent);
-  --nav-tile-bd: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 24%, transparent);
-  --nav-tile-fg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 80%, var(--on-surface) 20%);
-  color: var(--nav-tile-fg);
-  transition: color 140ms ease;
-}
-.settings-nav-tile-bg {
-  fill: var(--nav-tile-bg);
-  stroke: var(--nav-tile-bd);
-  stroke-width: 1;
-  transition: fill 140ms ease, stroke 140ms ease;
-}
-[data-theme="dark"] .settings-nav-tile {
-  --nav-tile-bg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 18%, transparent);
-  --nav-tile-bd: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 32%, transparent);
-  --nav-tile-fg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 52%, white 48%);
-}
-.settings-nav-item[data-icon-style="refined"] svg.settings-nav-tile,
-.settings-nav-item[data-icon-style="refined"][data-selected="true"] svg.settings-nav-tile {
-  color: var(--nav-tile-fg);
-}
-.settings-nav-item:hover .settings-nav-tile {
-  --nav-tile-bg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 17%, transparent);
-  --nav-tile-bd: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 30%, transparent);
-}
-.settings-nav-item[data-selected="true"] .settings-nav-tile {
-  --nav-tile-bg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 20%, transparent);
-  --nav-tile-bd: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 38%, transparent);
-}
-[data-theme="dark"] .settings-nav-item:hover .settings-nav-tile {
-  --nav-tile-bg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 24%, transparent);
-}
-[data-theme="dark"] .settings-nav-item[data-selected="true"] .settings-nav-tile {
-  --nav-tile-bg: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 27%, transparent);
-  --nav-tile-bd: color-mix(in srgb, var(--nav-tile-color, var(--primary)) 44%, transparent);
-}
+.settings-nav-item[data-selected="true"] svg:not([data-refined-symbol]) { color: var(--primary); }
 .settings-mobile-nav { display: none; }
 .settings-scope .settings-topbar {
   padding: 18px clamp(24px, 3vw, 40px) 14px;

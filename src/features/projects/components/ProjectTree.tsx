@@ -5,7 +5,7 @@ import type { Project, TerminalScope, TreeNode as TNode } from "../../../shared/
 import { SidebarSkeleton } from "../../../shared/ui/Skeleton";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Popover, PopoverAnchor, PopoverContent } from "../../../shared/ui/popover";
-import { Folder, Pin, Plus, Terminal } from "../../../shared/ui/homeIcons";
+import { Folder, Pin, Plus, Terminal } from "../../../shared/ui/projectTreeIcons";
 import { CliToolIcon } from "../../../shared/ui/CliToolIcon";
 import { WorktreeIcon } from "../../../shared/ui/WorktreeIcon";
 import { TreeNodeItem } from "./TreeNodeItem";

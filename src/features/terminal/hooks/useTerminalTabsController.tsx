@@ -1715,6 +1715,7 @@ export function useTerminalTabsController({
     handleNewTab,
     terminalSidePanelSide,
     terminalActionSidebarStyle,
+    terminalSidePanelSkin,
     onToggleFullscreen,
     handleToggleGlobalFullscreen,
     handleOpenHistoryTab,

@@ -219,7 +219,7 @@
   --terminal-action-color: var(--term-panel-yellow, #e5c453);
 }
 
-/* 面板类按钮颜色与 homeIcons.tsx 的 TERMINAL_PANEL_ICON_COLORS 保持一致（合并面板 Tab 共用） */
+/* 经典模式保留原有面板颜色。 */
 .ui-action-replay {
   --terminal-action-color: #FF375F;
 }
@@ -247,9 +247,22 @@
   --terminal-action-color: #dd306e;
 }
 
+/* 精致模式下，文字、选中底色与图形使用同一色调，拖拽副本同样生效。 */
+.ui-action-new:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-blue); }
+.ui-action-template:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-violet); }
+.ui-action-fullscreen:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-teal); }
+.ui-action-session-history:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-amber); }
+.ui-action-replay:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-pink); }
+.ui-action-git:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-orange); }
+.ui-action-files:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-sky); }
+.ui-action-stats:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-green); }
+.ui-action-providers:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-indigo); }
+.ui-action-system-resources:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-graphite); }
+.ui-action-background-tasks:has([data-refined-symbol]) { --terminal-action-color: var(--symbol-violet); }
+
 .ui-action-background-tasks[data-has-tasks="true"] svg {
   animation: tab-runtime-breathe 1.7s var(--ease-standard) infinite;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, #dd306e 56%, transparent));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--terminal-action-color) 56%, transparent));
 }
 
 .ui-action-background-tasks:disabled,

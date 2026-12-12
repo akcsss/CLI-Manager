@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Copy, Minus, Square, X } from "../../shared/ui/homeIcons";
+import { Restore, Minus, Square, X } from "../../shared/ui/homeIcons";
 import { logWarn } from "../../shared/platform/logger";
 import { getOsPlatform } from "../../shared/platform/shell";
 import appIcon32 from "../../assets/app-icon-32.png";
@@ -99,7 +99,7 @@ export function WindowTitleBar() {
             title={maximized ? t("window.restore") : t("window.maximize")}
             onClick={() => runWindowAction("toggleMaximize", () => getCurrentWindow().toggleMaximize())}
           >
-            {maximized ? <Copy size={12} /> : <Square size={12} />}
+            {maximized ? <Restore size={12} /> : <Square size={12} />}
           </button>
           <button
             type="button"

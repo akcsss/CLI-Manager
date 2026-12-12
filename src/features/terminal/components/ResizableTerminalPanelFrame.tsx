@@ -146,6 +146,7 @@ export function ResizableTerminalPanelFrame({
       ref={panelRef}
       className={`ui-terminal-side-panel-frame relative flex shrink-0 flex-col overflow-hidden border-border font-mono ${dockedOnLeft ? "border-r" : "border-l"}`}
       data-dock-side={dockSide}
+      data-terminal-panel-skin={terminalSidePanelSkin}
       data-dragging={dragging ? "true" : undefined}
       style={{
         // Keep the live imperative width in React's render path while other

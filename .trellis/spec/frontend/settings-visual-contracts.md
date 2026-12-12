@@ -11,21 +11,21 @@
 - Focus traversal must exclude controls hidden by an ancestor. A child's computed `display` alone cannot establish visibility: check layout rectangles and visibility on entry and each Tab event. Keep the shell fallback when no controls are visible.
 - Keep settings opaque when workspace backgrounds are active. Use inherited system/user fonts, 400/500/600 weights and font-size tokens; no remote font requirement.
 - Sponsors configuration shared with the project sidebar lives in the narrow `features/settings/api/sponsors` module, without UI/state imports.
-- Settings icon style is a user preference (`settingsIconStyle`, default `refined`). `refined` renders hand-drawn 24-grid SVG: category tiles (`NavTile`) use Raycast-style low-saturation translucent surfaces, hairline borders, and theme-adaptive `currentColor` glyphs driven by `--nav-tile-color` (exempt from `--primary` selected-state recoloring), while in-page structure icons go through `SettingsGlyph` with a lucide fallback. `classic` keeps the original lucide icons at 17px/1.65 stroke. Do not hand-replace action icons (save/refresh/trash/copy) or brand icons.
+- `settingsIconStyle` defaults to `refined`. Settings navigation (18px) and `SettingsGlyph` share the unboxed V7 symbols. Selection must not replace their colors with `--primary`. `classic` restores the original icons (navigation: 17px/1.65 stroke). Do not hand-replace settings action or brand icons.
 
 ## Validation
 
-Run `node --test scripts/settingsDialog.test.mjs scripts/settingsFocus.test.mjs scripts/settingsPresentation.test.mjs scripts/extensionsSettingsLayout.test.mjs scripts/extensionsMcpSaving.test.mjs scripts/nativeProviderCatalogSelection.test.mjs scripts/defaultThemeSettings.test.mjs scripts/workspaceBackgroundLayout.test.mjs`, frontend build, and strict architecture checks.
+Run `node --test scripts/homeIcons.test.mjs scripts/settingsIcons.test.mjs scripts/terminalSidePanelLayout.test.mjs scripts/settingsDialog.test.mjs scripts/settingsFocus.test.mjs scripts/settingsPresentation.test.mjs scripts/extensionsSettingsLayout.test.mjs scripts/extensionsMcpSaving.test.mjs scripts/nativeProviderCatalogSelection.test.mjs scripts/defaultThemeSettings.test.mjs scripts/workspaceBackgroundLayout.test.mjs`, frontend build, and strict architecture checks.
 
 Per quality-guidelines.md, agents do not start application services or the desktop app for visual verification. Human checks cover light/dark and zh-CN/en-US, 1200×800/900×600/350×600, UI font 13/18px, keyboard focus, nested menus/dialogs, dirty-leave confirmation and workspace images. Static rendering is not a substitute for desktop visual acceptance.
 
 ## Homepage icon scope
 
 - `shared/ui/homeIcons.tsx` owns opt-in homepage function glyphs and reads the existing `settingsIconStyle` preference. Do not globally replace `shared/ui/icons` exports or import private settings UI from other features.
-- Refined glyphs use the Apple system palette: identity/tool icons carry a fixed `color`, while warning/check/sync/stop/filter/link glyphs keep `currentColor` so status styling still works. Caller-provided `style.color` overrides the palette.
-- Project folder glyphs derive their gradient from `var(--node-accent, fallback)` so per-project accent colors survive the switch; the terminal glyph keeps the fixed dark gradient from the design. Model/vendor/CLI/Shell identities and custom project marks remain outside the switch.
+- `shared/ui/refinedSymbols.tsx` follows the pure-symbol layer of `docs/design/home-icons-apple-v7.html`. Keep the 24-unit grid, even-odd cutouts and per-path strokes; no glass, gradients or generic tiles. `--symbol-*` colors follow app, terminal and panel tones. State icons inherit their context; explicit `style.color` wins.
+- Keep the project tree on `shared/ui/projectTreeIcons.tsx`, including per-instance `--node-accent` folder gradients and the original terminal, pin, play and status marks. Model/vendor/CLI/Shell identities and custom project marks remain outside the switch.
 - `shared/ui/CliToolIcon.tsx` frames every CLI brand logo in the same 18/24 safe area as the refined glyphs. Do not compensate icon sizes at call sites (`NodeAppearanceIcon` renders every branch at the requested `size`). Kimi uses the mono mark so the white-backed color variant does not disappear in light theme.
-- `NodeAppearanceIcon.homeStyle` only opts homepage fallback folder/terminal shapes in; history and stats defaults remain unchanged.
+- `NodeAppearanceIcon` uses tree glyphs for fallback folders and terminals, including history and stats.
 - Preserve classic SVG props unchanged. Refined glyphs retain size, transforms, aria overrides and refs.
 - Toolbar triggers and drag overlays share the same icon components. Nested panel contents retain their existing icons.
-- The terminal action rail (incl. template and background-task triggers) uses `shared/ui/terminalActionIcons.tsx`, not homeIcons: one hierarchical construction (1.7 stroke outline + 18% `currentColor` wash), no fixed colors, solid blobs, sheens or knockouts, so `--terminal-action-color` tones and disabled opacity apply uniformly.
+- `shared/ui/terminalActionIcons.tsx` reuses the merged panel glyphs and maps the remaining actions to V7. Keep toolbar text and selection tints aligned with the symbol, preserving disabled opacity and classic colors.

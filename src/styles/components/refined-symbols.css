@@ -1,0 +1,38 @@
+/* V7 纯符号：终端独立于应用主题。面板跟随终端，除非用户选择了固定明暗的皮肤。 */
+:root,
+[data-theme="dark"],
+[data-terminal-theme-tone="dark"],
+[data-terminal-panel-skin="classic-terminal"] {
+  --symbol-blue: #51acff;
+  --symbol-sky: #4cc6ff;
+  --symbol-teal: #40e0ce;
+  --symbol-green: #52db70;
+  --symbol-amber: #ffc041;
+  --symbol-orange: #ff884d;
+  --symbol-red: #ff625f;
+  --symbol-pink: #ff6f9e;
+  --symbol-violet: #c184ff;
+  --symbol-indigo: #998aff;
+  --symbol-graphite: #c0c6d2;
+  --symbol-black: #f5f5f7;
+}
+
+[data-theme="light"],
+[data-terminal-theme-tone="light"],
+[data-terminal-panel-skin="warm-paper"],
+[data-terminal-panel-skin="sunrise"],
+[data-terminal-panel-skin="linen"],
+[data-terminal-panel-skin="latte"] {
+  --symbol-blue: #0672ec;
+  --symbol-sky: #0080d4;
+  --symbol-teal: #00928d;
+  --symbol-green: #0a9c49;
+  --symbol-amber: #da7900;
+  --symbol-orange: #f45718;
+  --symbol-red: #e62d37;
+  --symbol-pink: #ed1d62;
+  --symbol-violet: #9c40e2;
+  --symbol-indigo: #5d50eb;
+  --symbol-graphite: #626a76;
+  --symbol-black: #27272b;
+}

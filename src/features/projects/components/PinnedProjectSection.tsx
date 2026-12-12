@@ -1,7 +1,7 @@
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Project } from "../../../shared/types/index";
 import { useI18n } from "../../../shared/i18n/index";
-import { AlertTriangle, ChevronRight, Folder, Pin, Play } from "../../../shared/ui/homeIcons";
+import { AlertTriangle, ChevronRight, Folder, Pin, Play } from "../../../shared/ui/projectTreeIcons";
 import { NodeAppearanceIcon } from "../api/NodeAppearanceIcon";
 import { resolveNodeAppearance } from "../api/nodeAppearance";
 import { ProviderBadgeChip, preventSecondaryPointerFocus } from "./TreeNodeItem";

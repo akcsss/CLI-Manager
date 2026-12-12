@@ -76,27 +76,21 @@ await build({
 
 const mod = await import(pathToFileURL(file).href);
 
-test('every nav tile is a self-drawn rounded translucent color tile with an adaptive glyph', () => {
+test('all settings categories and in-page glyphs use unboxed V7 symbols', () => {
   assert.equal(mod.navIconNames.length, 21);
-  for (const name of mod.navIconNames) {
-    const html = mod.renderNavIcon(name);
-    assert.match(html, /<rect[^>]*rx="6"/, `${name} should own a rounded tile`);
-    assert.match(html, /class="settings-nav-tile"/, `${name} should expose settings-nav-tile styling`);
-    assert.match(html, /--nav-tile-color:/, `${name} should bind its tile tint token`);
-    assert.match(html, /stroke="currentColor"/, `${name} should draw adaptive glyphs`);
-    assert.match(html, /aria-hidden="true"/, `${name} should be hidden from AT`);
-    assert.ok(/<(path|circle|ellipse)/.test(html), `${name} should contain a glyph`);
-  }
-});
-
-test('every structure glyph uses the shared 24px line style', () => {
-  assert.ok(mod.glyphNames.length >= 20);
-  for (const name of mod.glyphNames) {
-    const html = mod.renderGlyph(name);
-    assert.match(html, /viewBox="0 0 24 24"/, `${name} should share the 24px grid`);
-    assert.match(html, /stroke="currentColor"/, `${name} should inherit text color`);
-    assert.match(html, /stroke-width="1.7"/, `${name} should share the stroke weight`);
-    assert.match(html, /aria-hidden="true"/);
+  assert.equal(mod.glyphNames.length, 33);
+  for (const [names, render, size] of [
+    [mod.navIconNames, mod.renderNavIcon, 18], [mod.glyphNames, mod.renderGlyph, 16],
+  ]) {
+    for (const name of names) {
+      const html = render(name);
+      assert.match(html, /viewBox="0 0 24 24"/, name);
+      assert.ok(html.includes(`width="${size}" height="${size}"`), name);
+      assert.match(html, /data-refined-symbol=/, name);
+      assert.match(html, /color:var\(--symbol-/, name);
+      assert.doesNotMatch(html, /settings-nav-tile|--nav-tile|linearGradient/, name);
+      assert.match(html, /aria-hidden="true"/, name);
+    }
   }
 });
 
@@ -111,7 +105,7 @@ test('structure icons keep a classic lucide fallback', async () => {
   // SSR cannot observe setState through useSyncExternalStore, so the refined
   // default is rendered and the fallback branch is verified from source.
   const refined = mod.renderStructurePair();
-  assert.match(refined, /viewBox="0 0 24 24"[\s\S]*stroke-width="1.7"/);
+  assert.match(refined, /data-refined-symbol="files"/);
 });
 
 test('nav switches size and icon-style marker with the preference', async () => {

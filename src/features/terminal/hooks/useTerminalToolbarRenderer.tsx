@@ -3,7 +3,7 @@ import {
   DndContext, DragOverlay, closestCenter, useSensors, type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { useSettingsStore } from "../../../shared/preferences/settingsStore";
+import { type TerminalSidePanelSkin, useSettingsStore } from "../../../shared/preferences/settingsStore";
 import { useI18n } from "../../../shared/i18n/index";
 import { CommandTemplatePanel } from "../../prompts/api/CommandTemplatePanel";
 import { BackgroundTasksPanel, type BackgroundTaskMeta } from "../components/BackgroundTasksPanel";
@@ -29,6 +29,7 @@ interface TerminalToolbarContext {
   handleNewTab: () => void;
   terminalSidePanelSide: "left" | "right";
   terminalActionSidebarStyle: CSSProperties;
+  terminalSidePanelSkin: TerminalSidePanelSkin;
   onToggleFullscreen: (() => void) | undefined;
   handleToggleGlobalFullscreen: () => void;
   handleOpenHistoryTab: () => void;
@@ -68,6 +69,7 @@ export function useTerminalToolbarRenderer({
   handleNewTab,
   terminalSidePanelSide,
   terminalActionSidebarStyle,
+  terminalSidePanelSkin,
   onToggleFullscreen,
   handleToggleGlobalFullscreen,
   handleOpenHistoryTab,
@@ -267,6 +269,7 @@ export function useTerminalToolbarRenderer({
           aria-label={t("terminal.toolbar.actions")}
           data-show-text={terminalToolbarVisibility.showText ? "true" : undefined}
           data-dock-side={terminalSidePanelSide}
+          data-terminal-panel-skin={terminalSidePanelSkin}
           style={terminalActionSidebarStyle}
         >
           <SortableContext items={visibleButtons.map((b) => b.id)} strategy={verticalListSortingStrategy}>
@@ -291,7 +294,11 @@ export function useTerminalToolbarRenderer({
         </nav>
         <DragOverlay dropAnimation={null}>
           {activeToolbarDragId && buttonMap[activeToolbarDragId] ? (
-            <div className="ui-terminal-action-drag-overlay cursor-grabbing" style={{ ...terminalActionSidebarStyle, opacity: 1 }}>
+            <div
+              className="ui-terminal-action-drag-overlay cursor-grabbing"
+              data-terminal-panel-skin={terminalSidePanelSkin}
+              style={{ ...terminalActionSidebarStyle, opacity: 1 }}
+            >
               {buttonMap[activeToolbarDragId]}
             </div>
           ) : null}
@@ -332,6 +339,7 @@ export function useTerminalToolbarRenderer({
     terminalToolbarOrder,
     terminalToolbarVisibility,
     terminalActionSidebarStyle,
+    terminalSidePanelSkin,
     terminalPopoverStyle,
     terminalSidePanelSide,
     toolbarSensors,

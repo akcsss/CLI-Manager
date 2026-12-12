@@ -1,4 +1,4 @@
-import { Folder, Terminal } from "../../../shared/ui/homeIcons";
+import { Folder, Terminal } from "../../../shared/ui/projectTreeIcons";
 import { CliToolIcon, isCliToolIconKey } from "../../../shared/ui/CliToolIcon";
 import { resolveCliToolIconKey } from "../../../shared/lib/cliTools";
 import { isNodeBrandIconKey, nodeBrandIconSource } from "./nodeAppearance";
@@ -19,7 +19,7 @@ interface NodeAppearanceIconProps {
  * 节点图标的唯一渲染入口：单字符标记 → 内置图标 key → CLI 工具图标 → 类型兜底图标。
  *
  * 侧边栏、History / Stats 项目树、项目编辑弹窗的分组下拉共用，避免各处各写一遍回退分支。
- * 兜底的文件夹/终端图形统一走 homeIcons，跟随「精致图标」偏好；自定义和品牌图标优先。
+ * 兜底的文件夹/终端图形统一走 projectTreeIcons，跟随「精致图标」偏好；自定义和品牌图标优先。
  * 颜色由外层的 `--node-accent` 决定，但只对单色图标生效 —— CLI 品牌图标与 emoji 自带颜色。
  */
 export function NodeAppearanceIcon({

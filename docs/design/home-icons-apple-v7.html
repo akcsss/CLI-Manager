@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI-Manager · 凝彩 / 苹果风格 V7</title>
+<!--
+  独立设计源稿，浏览器直接打开。所有符号为手绘矢量图，不依赖外部图标库或系统字体文件。
+  修改图形：悬停或聚焦查看 i-名称，然后定位同名 symbol。所有实例共用一份图形。
+  修改颜色：symbol 的 class 选择色系；CSS 设置纯符号色，SVG 色板设置玻璃渐变。
+  修改材质：搜索 id="glass"；修改占比：调整 --scale。每枚图标使用 24 × 24 画板。
+  切换「纯符号」时隐藏底板，放大同一符号。图册下方不存放任何重复路径。
+-->
+<style>
+* { box-sizing: border-box; }
+body, .light {
+  --canvas: #f5f5f7;
+  --paper: #fff;
+  --text: #1d1d1f;
+  --muted: #64646c;
+  --edge: #dedee4;
+  --focus: #0066cc;
+  --hover: #eaf3ff;
+  --hero: linear-gradient(110deg,#e9f5ff,#e6edff 37%,#bbc8ff 68%,#f9d6e7);
+  --active: white;
+}
+body:has(#dark:checked), .dark {
+  --canvas: #000;
+  --paper: #1c1c1e;
+  --text: #f5f5f7;
+  --muted: #aeafb6;
+  --edge: #323235;
+  --focus: #77bcff;
+  --hover: #233956;
+  --hero: linear-gradient(110deg,#171b35,#1b2040 35%,#404ba3 75%,#743d74);
+  --active: #48484a;
+}
+body {
+  margin: 0;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  color: var(--text);
+  background: var(--canvas);
+  --size: 40px;
+  --scale: .70;
+  --foreground: white;
+  --shadow: drop-shadow(0 .035em .035em #00000026);
+  --lift: drop-shadow(0 .31px .26px #00042b35);
+}
+body:has(#s14:checked) { --size: 14px; }
+body:has(#s18:checked) { --size: 18px; }
+body:has(#s24:checked) { --size: 24px; }
+body:has(#s64:checked) { --size: 64px; }
+.rail, body:has(:is(#s14,#s18):checked) .grid {
+  --scale: .79;
+  --rim: none;
+  --shadow: none;
+  --lift: none;
+}
+body:has(#bare:checked) :is(.grid,.rail) {
+  --scale: 1;
+  --tile: none;
+  --foreground: initial;
+  --shadow: none;
+  --lift: none;
+}
+svg { stroke-linecap: round; stroke-linejoin: round; }
+svg.art { display: block; flex: none; font-size: var(--size); width: 1em; height: 1em; filter: var(--shadow); }
+.lens { display: var(--tile,inline); }
+.rim { display: var(--rim,inline); }
+.mark {
+  color: var(--foreground, var(--tone));
+  fill: currentColor;
+  fill-rule: evenodd;
+  transform-origin: 12px 12px;
+  transform: scale(var(--scale));
+  filter: var(--lift);
+}
+/* 玻璃底色与纯符号配色 */
+body, .light {
+  --blue: #0672ec;
+  --sky: #0080d4;
+  --teal: #00928d;
+  --green: #0a9c49;
+  --amber: #da7900;
+  --orange: #f45718;
+  --red: #e62d37;
+  --pink: #ed1d62;
+  --violet: #9c40e2;
+  --indigo: #5d50eb;
+  --graphite: #626a76;
+  --black: #27272b;
+}
+body:has(#dark:checked), .dark {
+  --blue: #51acff;
+  --sky: #4cc6ff;
+  --teal: #40e0ce;
+  --green: #52db70;
+  --amber: #ffc041;
+  --orange: #ff884d;
+  --red: #ff625f;
+  --pink: #ff6f9e;
+  --violet: #c184ff;
+  --indigo: #998aff;
+  --graphite: #c0c6d2;
+  --black: #f5f5f7;
+}
+.c-blue { --paint: url(#paint-blue); --tone: var(--blue); }
+.c-sky { --paint: url(#paint-sky); --tone: var(--sky); }
+.c-teal { --paint: url(#paint-teal); --tone: var(--teal); }
+.c-green { --paint: url(#paint-green); --tone: var(--green); }
+.c-amber { --paint: url(#paint-amber); --tone: var(--amber); }
+.c-orange { --paint: url(#paint-orange); --tone: var(--orange); }
+.c-red { --paint: url(#paint-red); --tone: var(--red); }
+.c-pink { --paint: url(#paint-pink); --tone: var(--pink); }
+.c-violet { --paint: url(#paint-violet); --tone: var(--violet); }
+.c-indigo { --paint: url(#paint-indigo); --tone: var(--indigo); }
+.c-graphite { --paint: url(#paint-graphite); --tone: var(--graphite); }
+.c-black { --paint: url(#paint-black); --tone: var(--black); }
+main, nav { width: min(1296px,94vw); margin: auto; }
+header { background: var(--paper); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 3; }
+nav, .brand, .tools, fieldset, .hero, .showcase, .rails, .rail, .heading, footer { display: flex; align-items: center; }
+nav, .hero, .heading, footer { justify-content: space-between; }
+nav { padding: 14px 0; gap: 12px; }
+.brand { font-size: 17px; font-weight: 650; letter-spacing: -.5px; gap: 10px; --size: 32px; }
+.brand span { border-left: 1px solid var(--edge); margin-left: 7px; padding-left: 16px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.tools { gap: 12px; flex-wrap: wrap; justify-content: center; }
+fieldset { border: 0; margin: 0; padding: 3px; background: color-mix(in srgb,var(--muted) 12%,transparent); border-radius: 24px; gap: 2px; }
+label {
+  position: relative;
+  cursor: pointer;
+  min-width: 43px;
+  text-align: center;
+  border-radius: 22px;
+  padding: 6px 11px;
+  font-weight: 500;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+label:hover { color: var(--text); }
+label:has(:checked) { color: var(--focus); background: var(--active); box-shadow: 0 1px 5px #1424581f; font-weight: 600; }
+label:has(:focus-visible), figure:focus-visible { outline: 2px solid var(--focus); }
+input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.unit { padding: 0 8px 0 4px; font: 12px Consolas, monospace; color: var(--muted); }
+
+.hero, .rail, .grid { border-radius: 20px; background: var(--paper); box-shadow: 0 2px 10px #00000004; }
+.hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: var(--hero);
+  padding: 39px 4%;
+  margin: 24px 0 14px;
+  gap: 18px;
+  border-radius: 26px;
+}
+.wallpaper { position: absolute; top: 0; right: 0; width: 81%; height: 100%; z-index: -1; mask-image: linear-gradient(90deg,transparent,#000 52%); }
+.kicker, .num, footer b { font-weight: 600; font-size: 12px; letter-spacing: .9px; color: var(--muted); }
+h1, h2, p, figure { margin: 0; }
+h1 { font-size: 42px; letter-spacing: -2px; font-weight: 680; margin: 3px 0 6px; }
+h1 span { font-weight: 500; margin-left: 14px; font-size: 18px; letter-spacing: -.5px; }
+p, footer { color: var(--muted); font-size: 13px; }
+.hero p, .hero .kicker { color: var(--text); opacity: .78; }
+.showcase {
+  --size: clamp(58px,6.4vw,90px);
+  gap: clamp(12px,1.45vw,22px);
+  padding: 12px 16px;
+  border-radius: 34px;
+  background: linear-gradient(115deg,#ffffff45,#ffffff1c 65%,#ffffff39);
+  box-shadow: inset 0 1.5px 2px #ffffffb0, inset 0 -1.5px 3px #ffffff70, 0 12px 24px #321f761c;
+  backdrop-filter: blur(14px) saturate(135%);
+}
+.showcase svg { --shadow: drop-shadow(0 2px 2px #090e4d35) drop-shadow(0 5px 7px #18094b1a); }
+.rails { gap: 14px; }
+.rail { --size: 18px; flex: 1; justify-content: space-around; gap: 2px; padding: 15px 14px; border-radius: 16px; }
+.rail .unit { border-right: 1px solid var(--edge); margin-right: 5px; padding-right: 14px; }
+.rail i { height: 15px; border-left: 1px solid var(--edge); }
+.rail span:not(.unit) { padding: 5px; border-radius: 6px; }
+.rail .selected { background: var(--hover); }
+.heading { margin: 28px 4px 11px; gap: 11px; }
+.num { letter-spacing: 0; font-size: 14px; }
+h2 { font-size: 17px; flex: 1; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(var(--columns,12),1fr); gap: 10px 0; padding: 9px; }
+figure {
+  display: grid;
+  place-items: center;
+  grid-template-rows: max(48px,var(--size)) auto;
+  gap: 8px;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+  border-radius: 10px;
+  min-width: 0;
+  cursor: zoom-in;
+}
+figure:is(:hover,:focus) { background: var(--hover); color: var(--focus); --rim: inline; }
+figure:is(:hover,:focus) .art { font-size: 68px; position: relative; bottom: 3px; z-index: 1; }
+figure:is(:hover,:focus) figcaption { font-size: 0; line-height: 18px; height: 18px; white-space: nowrap; }
+figure:is(:hover,:focus) figcaption::after { content: attr(data-id); font: 11px Consolas,monospace; }
+footer { gap: 20px; padding: 26px 4px 35px; }
+footer b { color: var(--muted); letter-spacing: 1px; }
+@media (max-width: 1120px) {
+  .rails { display: grid; gap: 8px; }
+  .rail { padding: 7px 9px; }
+  .grid { grid-template-columns: repeat(6,1fr); }
+  .showcase svg:last-child { display: none; }
+  .brand span { display: none; }
+}
+@media (max-width: 840px) {
+  .brand span, .showcase svg:nth-child(4), .heading p { display: none; }
+  .grid { grid-template-columns: repeat(5,1fr); }
+  .hero { padding: 20px; }
+  .brand { display:none }
+  nav {justify-content:center}
+  h1 { font-size: 29px; }
+  label { padding: 6px; min-width: 34px; }
+}
+@media (max-width: 670px) {
+  .brand, .rail i, footer b { display: none; }
+  .hero { margin-top: 12px; flex-wrap: wrap; }
+  .showcase svg:last-child, .showcase svg:nth-child(4) { display: block; }
+  .showcase { width: 100%; justify-content: space-between; --size: 12vw; border-radius: 22px; gap: 0; }
+  .rail { padding: 7px 3px; gap: 0; }
+  .rail span:not(.unit) { padding: 3px; }
+  .rail .unit { padding-right: 6px; font-size: 11px; margin: 0; }
+  .tools { gap: 6px; max-width: 350px; }
+  fieldset:nth-child(2) { order: 3; flex: 1 0 90%; }
+  fieldset:nth-child(2) label { flex: 1; }
+  nav { justify-content: center; padding: 10px 0; }
+  .grid { grid-template-columns: repeat(4,1fr); padding: 4px; }
+  figure { font-size: 11px; }
+  figure:is(:hover,:focus) figcaption::after { font-size: 9px; }
+}
+@media (max-width: 390px) {
+  .unit { display: none; }
+  .grid { grid-template-columns: repeat(3,1fr); }
+}
+@media print {
+  header { position: static; }
+  .tools { display: none; }
+  section { break-inside: avoid; }
+  * { print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <!-- 色板：从顶部透光区到底部主色 -->
+  <linearGradient id="paint-blue" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#61c8ff"/>
+    <stop offset=".55" stop-color="#1185ff"/>
+    <stop offset="1" stop-color="#0059e5"/>
+  </linearGradient>
+  <linearGradient id="paint-sky" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#77deff"/>
+    <stop offset=".55" stop-color="#19aff8"/>
+    <stop offset="1" stop-color="#0073ee"/>
+  </linearGradient>
+  <linearGradient id="paint-teal" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#59f6dc"/>
+    <stop offset=".55" stop-color="#00c3bd"/>
+    <stop offset="1" stop-color="#029392"/>
+  </linearGradient>
+  <linearGradient id="paint-green" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#93f863"/>
+    <stop offset=".55" stop-color="#30d459"/>
+    <stop offset="1" stop-color="#00a64d"/>
+  </linearGradient>
+  <linearGradient id="paint-amber" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#ffd838"/>
+    <stop offset=".55" stop-color="#ffa304"/>
+    <stop offset="1" stop-color="#f47a00"/>
+  </linearGradient>
+  <linearGradient id="paint-orange" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#ffaa4b"/>
+    <stop offset=".55" stop-color="#ff6c23"/>
+    <stop offset="1" stop-color="#f23c13"/>
+  </linearGradient>
+  <linearGradient id="paint-red" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#ff786b"/>
+    <stop offset=".55" stop-color="#ff3b37"/>
+    <stop offset="1" stop-color="#e71736"/>
+  </linearGradient>
+  <linearGradient id="paint-pink" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#ff85a7"/>
+    <stop offset=".55" stop-color="#ff326c"/>
+    <stop offset="1" stop-color="#eb1153"/>
+  </linearGradient>
+  <linearGradient id="paint-violet" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#df90ff"/>
+    <stop offset=".55" stop-color="#b151ee"/>
+    <stop offset="1" stop-color="#802ade"/>
+  </linearGradient>
+  <linearGradient id="paint-indigo" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#9892ff"/>
+    <stop offset=".55" stop-color="#6559fe"/>
+    <stop offset="1" stop-color="#4136da"/>
+  </linearGradient>
+  <linearGradient id="paint-graphite" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#c3ccd8"/>
+    <stop offset=".55" stop-color="#818c9c"/>
+    <stop offset="1" stop-color="#4a5668"/>
+  </linearGradient>
+  <linearGradient id="paint-black" x1=".42" y1="0" x2=".55" y2="1">
+    <stop stop-color="#63656d"/>
+    <stop offset=".55" stop-color="#23242a"/>
+    <stop offset="1" stop-color="#07080a"/>
+  </linearGradient>
+  <!-- 连续圆角轮廓。所有图标共用同一光源、上下边缘和折射。 -->
+  <path id="squircle" d="M12 .8C17.1.8 19.45.8 21.32 2.68S23.2 6.9 23.2 12s0 7.45-1.88 9.32S17.1 23.2 12 23.2s-7.45 0-9.32-1.88S.8 17.1.8 12s0-7.45 1.88-9.32S6.9.8 12 .8Z"/>
+  <radialGradient id="dome" cx=".34" cy="-.12" r=".93">
+    <stop stop-color="#fff" stop-opacity=".41"/>
+    <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
+    <stop offset="1" stop-color="#080042" stop-opacity=".07"/>
+  </radialGradient>
+  <radialGradient id="bounce" cx=".57" cy="1.23" r=".66">
+    <stop stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="edge-light" x1=".23" x2=".76" y1="0" y2="1">
+    <stop stop-color="#fff" stop-opacity=".93"/>
+    <stop offset=".28" stop-color="#fff" stop-opacity=".06"/>
+    <stop offset=".65" stop-color="#fff" stop-opacity=".14"/>
+    <stop offset="1" stop-color="#fff" stop-opacity=".75"/>
+  </linearGradient>
+  <g id="glass" class="lens">
+    <use href="#squircle" style="fill:var(--paint)" stroke="#14132d" stroke-opacity=".13" stroke-width=".24"/>
+    <g class="rim">
+      <use href="#squircle" fill="url(#dome)"/>
+      <use href="#squircle" fill="url(#bounce)"/>
+      <use href="#squircle" transform="translate(.42 .42) scale(.965)" fill="none" stroke="url(#edge-light)" stroke-width=".55"/>
+      <path fill="none" stroke="white" stroke-width=".27" opacity=".43" d="M2.1 8.2Q2.1 2.15 8 2.15M15 21.94q6.8 0 6.8-6.2"/>
+    </g>
+  </g>
+
+  <symbol id="i-new" class="c-blue" viewBox="0 0 24 24"><!-- 新建终端 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="2.25"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.6" d="M7.5 12h9M12 7.5v9"/>
+    </g>
+  </symbol>
+  <symbol id="i-template" class="c-violet" viewBox="0 0 24 24"><!-- 命令模板 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.3" d="M3.4 15V5.8q0-3 3-3h9.5" opacity="0.66"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.2" d="M10 6.7h8q3 0 3 3V18q0 3-3 3h-8q-3 0-3-3V9.7q0-3 3-3Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.95" d="m10.6 11.5 2.3 2.3-2.3 2.3m5 0h1.8"/>
+    </g>
+  </symbol>
+  <symbol id="i-full" class="c-teal" viewBox="0 0 24 24"><!-- 全屏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.8" d="M3.6 9V6q0-2.4 2.4-2.4h3m6 0h3q2.4 0 2.4 2.4v3m0 6v3q0 2.4-2.4 2.4h-3m-6 0H6q-2.4 0-2.4-2.4v-3"/>
+    </g>
+  </symbol>
+  <symbol id="i-exit" class="c-teal" viewBox="0 0 24 24"><!-- 退出全屏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.8" d="M3.6 9h3Q9 9 9 6.6v-3M15 3.6v3Q15 9 17.4 9h3M3.6 15h3Q9 15 9 17.4v3M15 20.4v-3q0-2.4 2.4-2.4h3"/>
+    </g>
+  </symbol>
+  <symbol id="i-history" class="c-amber" viewBox="0 0 24 24"><!-- 历史会话 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="12" r="9.3" fill="none" stroke="currentColor" stroke-width="2.25"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.25" d="M12 6.6V12l3.8 2.3"/>
+    </g>
+  </symbol>
+  <symbol id="i-replay" class="c-pink" viewBox="0 0 24 24"><!-- 回放 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.35" d="M3.6 8.6A9 9 0 1 1 4 16"/>
+      <path d="M2 4.4q0-1.1.9-.3l5 5Q9 10.2 7.4 10.2H3q-1 0-1-1Z"/>
+      <path d="M10 8.4q0-1.1 1-.6l5.7 3.5q1 .7 0 1.4L11 16.2q-1 .5-1-.5Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-git" class="c-orange" viewBox="0 0 24 24"><!-- Git 分支 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.45" d="M6 8v8m12-8c0 5.3-8.6 2.4-11.2 8"/>
+      <circle cx="6" cy="5.4" r="2.8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+      <circle cx="6" cy="18.6" r="2.8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+      <circle cx="18" cy="5.4" r="2.8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    </g>
+  </symbol>
+  <symbol id="i-files" class="c-sky" viewBox="0 0 24 24"><!-- 文件 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M1.6 8V6.6q0-2.9 3-2.9h4.1c1.6 0 2.3 2.6 4 2.6H19q3.4 0 3.4 3.3V14H1.6Z" opacity="0.62"/>
+      <path d="M1.6 9.1H22.4V17q0 3.4-3.4 3.4H5q-3.4 0-3.4-3.4Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-stats" class="c-green" viewBox="0 0 24 24"><!-- 统计 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <rect x="2.6" y="11" width="4.9" height="10" rx="1.6" opacity="0.7"/>
+      <rect x="9.55" y="2.6" width="4.9" height="18.4" rx="1.6"/>
+      <rect x="16.5" y="6.9" width="4.9" height="14.1" rx="1.6" opacity="0.85"/>
+    </g>
+  </symbol>
+  <symbol id="i-providers" class="c-indigo" viewBox="0 0 24 24"><!-- 供应商 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.75" d="M3.4 7.4h17.2M16.4 3.2l4.2 4.2-4.2 4.2"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.75" d="M20.6 16.6H3.4m4.2-4.2-4.2 4.2 4.2 4.2" opacity="0.78"/>
+    </g>
+  </symbol>
+  <symbol id="i-cpu" class="c-graphite" viewBox="0 0 24 24"><!-- 系统资源 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="1.9" d="M8 1.9v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3" opacity="0.76"/>
+      <path d="M8 4.3h8q3.7 0 3.7 3.7v8q0 3.7-3.7 3.7H8q-3.7 0-3.7-3.7V8q0-3.7 3.7-3.7ZM9 7Q7 7 7 9v6q0 2 2 2h6q2 0 2-2V9q0-2-2-2Z"/>
+      <rect x="9" y="9" width="6" height="6" rx="1.4" opacity="0.78"/>
+    </g>
+  </symbol>
+  <symbol id="i-layers" class="c-violet" viewBox="0 0 24 24"><!-- 后台任务 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M10.7 2.4q1.3-.6 2.6 0l8 4q1.4.7 0 1.5l-8 4.1q-1.3.6-2.6 0L2.7 7.9q-1.4-.8 0-1.5Z"/>
+      <path d="m5 11 5.7 2.9q1.3.6 2.6 0L19 11l2.3 1.1q1.4.7 0 1.4l-8 4q-1.3.6-2.6 0l-8-4q-1.4-.7 0-1.4Z" opacity="0.76"/>
+      <path d="m5 16.4 5.7 2.9q1.3.6 2.6 0l5.7-2.9 2.3 1.1q1.4.7 0 1.4l-8 4q-1.3.6-2.6 0l-8-4q-1.4-.7 0-1.4Z" opacity="0.5"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-terminal" class="c-black" viewBox="0 0 24 24"><!-- 终端 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3.1" d="M3.5 5.8 10 12l-6.5 6.2"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.7" d="M12.6 18.2h8" opacity="0.9"/>
+    </g>
+  </symbol>
+  <symbol id="i-launch" class="c-black" viewBox="0 0 24 24"><!-- 外部终端 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.25" d="M10 4H6Q3 4 3 7v10q0 3 3 3h12q3 0 3-3v-4" opacity="0.72"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.7" d="M12 12 21 3m-6.3 0H21v6.3"/>
+    </g>
+  </symbol>
+  <symbol id="i-splitX" class="c-blue" viewBox="0 0 24 24"><!-- 左右分屏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <rect x="2" y="3.6" width="8.7" height="16.8" rx="2.3" opacity="0.59"/>
+      <rect x="13.3" y="3.6" width="8.7" height="16.8" rx="2.3"/>
+    </g>
+  </symbol>
+  <symbol id="i-splitY" class="c-blue" viewBox="0 0 24 24"><!-- 上下分屏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <rect x="2.5" y="3" width="19" height="7.7" rx="2.2" opacity="0.59"/>
+      <rect x="2.5" y="13.3" width="19" height="7.7" rx="2.2"/>
+    </g>
+  </symbol>
+  <symbol id="i-expand" class="c-teal" viewBox="0 0 24 24"><!-- 放大窗格 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.75" d="M3.8 13.5v6.7h6.7M3.8 20.2l6.3-6.3m3.4-10.1h6.7v6.7m0-6.7-6.3 6.3"/>
+    </g>
+  </symbol>
+  <symbol id="i-shrink" class="c-teal" viewBox="0 0 24 24"><!-- 还原窗格 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.75" d="M3 13.6h7.4V21m0-7.4L4 20M13.6 3v7.4H21m-7.4 0L20 4"/>
+    </g>
+  </symbol>
+  <symbol id="i-undo" class="c-violet" viewBox="0 0 24 24"><!-- 撤销关闭 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M2 10q-1-1 0-2l7-5.2q1.5-1 1.5.8v3.5q11.8 0 11.2 13-.2 1.3-1.1.1-2.6-8.1-10.1-7.5v3.4q0 1.6-1.4.6Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-cloud" class="c-sky" viewBox="0 0 24 24"><!-- 云同步 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M6.2 19a5 5 0 0 1-1-9.9 7 7 0 0 1 13.6.3 4.9 4.9 0 0 1-1 9.6Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-minus" class="c-graphite" viewBox="0 0 24 24"><!-- 最小化 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.75" d="M4 12h16"/>
+    </g>
+  </symbol>
+  <symbol id="i-square" class="c-graphite" viewBox="0 0 24 24"><!-- 最大化 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.4" d="M6.7 4h10.6Q20 4 20 6.7v10.6q0 2.7-2.7 2.7H6.7Q4 20 4 17.3V6.7Q4 4 6.7 4Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-restore" class="c-graphite" viewBox="0 0 24 24"><!-- 还原窗口 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.3" d="M8 5q0-2 2.5-2h8Q21 3 21 5.5v8q0 2.5-2 2.5" opacity="0.76"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.4" d="M5.5 8H13q3 0 3 3v7q0 3-3 3H6q-3 0-3-3v-7q0-3 2.5-3Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-x" class="c-graphite" viewBox="0 0 24 24"><!-- 关闭 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3.1" d="M5 5l14 14M5 19 19 5"/>
+    </g>
+  </symbol>
+
+  <g id="mark-left">
+    <path fill="none" stroke="currentColor" stroke-width="2.05" d="M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4Z"/>
+    <rect x="4.6" y="6.6" width="4.4" height="10.8" rx="1.15"/>
+  </g>
+  <symbol id="i-left" class="c-blue" viewBox="0 0 24 24"><!-- 停靠左侧 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-left"/>
+    </g>
+  </symbol>
+  <g id="mark-right">
+    <path fill="none" stroke="currentColor" stroke-width="2.05" d="M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4Z"/>
+    <rect x="15" y="6.6" width="4.4" height="10.8" rx="1.15"/>
+  </g>
+  <symbol id="i-right" class="c-blue" viewBox="0 0 24 24"><!-- 停靠右侧 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-right"/>
+    </g>
+  </symbol>
+  <g id="mark-top">
+    <path fill="none" stroke="currentColor" stroke-width="2.05" d="M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4Z"/>
+    <rect x="4.6" y="6.6" width="14.8" height="3.5" rx="1.15"/>
+  </g>
+  <symbol id="i-top" class="c-blue" viewBox="0 0 24 24"><!-- 停靠顶部 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-top"/>
+    </g>
+  </symbol>
+  <symbol id="i-bottom" class="c-blue" viewBox="0 0 24 24"><!-- 停靠底部 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.05" d="M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4Z"/>
+      <rect x="4.6" y="13.9" width="14.8" height="3.5" rx="1.15"/>
+    </g>
+  </symbol>
+  <symbol id="i-leftOpen" class="c-blue" viewBox="0 0 24 24"><!-- 展开左栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-left"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.15" d="m13 9 3 3-3 3"/>
+    </g>
+  </symbol>
+  <symbol id="i-leftClose" class="c-blue" viewBox="0 0 24 24"><!-- 收起左栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-left"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.15" d="m16 9-3 3 3 3"/>
+    </g>
+  </symbol>
+  <symbol id="i-rightOpen" class="c-blue" viewBox="0 0 24 24"><!-- 展开右栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-right"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.15" d="m11 9-3 3 3 3"/>
+    </g>
+  </symbol>
+  <symbol id="i-rightClose" class="c-blue" viewBox="0 0 24 24"><!-- 收起右栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-right"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.15" d="m8 9 3 3-3 3"/>
+    </g>
+  </symbol>
+  <symbol id="i-topOpen" class="c-blue" viewBox="0 0 24 24"><!-- 展开顶栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-top"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.15" d="m9 13 3 2.9 3-2.9"/>
+    </g>
+  </symbol>
+  <symbol id="i-topClose" class="c-blue" viewBox="0 0 24 24"><!-- 收起顶栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-top"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.15" d="m9 15.9 3-2.9 3 2.9"/>
+    </g>
+  </symbol>
+  <symbol id="i-reset" class="c-indigo" viewBox="0 0 24 24"><!-- 重置布局 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.6" d="M3.6 9a8.7 8.7 0 1 1 .9 8M3.6 3v6h6"/>
+    </g>
+  </symbol>
+  <symbol id="i-more" class="c-graphite" viewBox="0 0 24 24"><!-- 更多 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="4.7" cy="12" r="2.2"/>
+      <circle cx="12" cy="12" r="2.2"/>
+      <circle cx="19.3" cy="12" r="2.2"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-add" class="c-blue" viewBox="0 0 24 24"><!-- 添加 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3.35" d="M4 12h16M12 4v16"/>
+    </g>
+  </symbol>
+  <symbol id="i-copy" class="c-blue" viewBox="0 0 24 24"><!-- 复制 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.2" d="M4 15q-1.6-.8-1.6-3.2V5.5Q2.4 2.4 5.5 2.4h6.3q2.6 0 3.2 1.6" opacity="0.78"/>
+      <rect x="6.7" y="6.7" width="14.8" height="14.8" rx="3.4"/>
+    </g>
+  </symbol>
+  <symbol id="i-edit" class="c-amber" viewBox="0 0 24 24"><!-- 编辑 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="m3.4 15.9 11-11 4.7 4.7-11 11-5.8 1.1Zm12.4-12.4 1.1-1.1q1.8-1.8 3.6 0l1.1 1.1q1.8 1.8 0 3.6l-1.1 1.1Z"/>
+      <rect x="12.5" y="19.3" width="9" height="2.1" rx="1" opacity="0.7"/>
+    </g>
+  </symbol>
+  <symbol id="i-delete" class="c-red" viewBox="0 0 24 24"><!-- 删除 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M5 8h14l-.9 10.5q-.3 3.2-3.3 3.2H9.2q-3 0-3.3-3.2ZM8.7 11l.4 7a.95.95 0 0 0 1.9 0l-.4-7a.95.95 0 0 0-1.9 0Zm4.7 0L13 18a.95.95 0 0 0 1.9 0l.4-7a.95.95 0 0 0-1.9 0Z"/>
+      <rect x="3" y="4" width="18" height="2.4" rx="1.2"/>
+      <rect x="8.3" y="2" width="7.4" height="3.2" rx="1.6"/>
+    </g>
+  </symbol>
+  <symbol id="i-search" class="c-blue" viewBox="0 0 24 24"><!-- 搜索 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="10.1" cy="10.1" r="7.1" fill="none" stroke="currentColor" stroke-width="2.75"/>
+      <path fill="none" stroke="currentColor" stroke-width="3.2" d="m15.6 15.6 5.5 5.5"/>
+    </g>
+  </symbol>
+  <symbol id="i-filter" class="c-violet" viewBox="0 0 24 24"><!-- 筛选 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3.1" d="M2.6 5.6h18.8M6 12h12m-8.3 6.4h4.6"/>
+    </g>
+  </symbol>
+  <symbol id="i-locate" class="c-sky" viewBox="0 0 24 24"><!-- 定位 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="12" r="7.4" fill="none" stroke="currentColor" stroke-width="2.3"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.4" d="M12 1.6V5m0 14v3.4M1.6 12H5m14 0h3.4"/>
+      <circle cx="12" cy="12" r="3.1"/>
+    </g>
+  </symbol>
+  <symbol id="i-pin" class="c-pink" viewBox="0 0 24 24"><!-- 置顶 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M9 6.6 15 3q1.3-1.4 2.5-.2l3.7 3.7q1.2 1.2-.2 2.5l-3.6 6q.4 3.3-3.2 5L4 9.8Q5.7 6.2 9 6.6Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.35" d="m9 15-6 6"/>
+    </g>
+  </symbol>
+  <symbol id="i-openFolder" class="c-sky" viewBox="0 0 24 24"><!-- 打开文件夹 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M2 17V6.4q0-2.9 3-2.9h4l3.2 2.7h5.7q3 0 3 2.4H8q-2.8 0-3.7 2.5Z" opacity="0.66"/>
+      <path d="M2 18.7 6 12q.6-1.5 2.4-1.5H22q1.6 0 .8 1.6l-3.3 6.7q-.8 1.8-3 1.8H3.4q-2.4 0-1.4-1.9Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-addFolder" class="c-sky" viewBox="0 0 24 24"><!-- 新建文件夹 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M1.6 8V6.6q0-2.9 3-2.9h4.1c1.6 0 2.3 2.6 4 2.6H19q3.4 0 3.4 3.3v7.7q0 3.1-3.4 3.1H5q-3.4 0-3.4-3.1Zm9.3 1.3v3H8a1.1 1.1 0 1 0 0 2.2h2.9v2.9a1.1 1.1 0 1 0 2.2 0v-2.9H16a1.1 1.1 0 1 0 0-2.2h-2.9v-3a1.1 1.1 0 1 0-2.2 0Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-codeFile" class="c-orange" viewBox="0 0 24 24"><!-- 浏览文件 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.1" d="M13.5 2.5H7q-3 0-3 3v13q0 3 3 3h10q3 0 3-3V9l-6.5-6.5V7Q13.5 9 16 9h4"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.9" d="m10 11.7-2.4 2.5 2.4 2.5m4-5 2.4 2.5-2.4 2.5"/>
+    </g>
+  </symbol>
+  <symbol id="i-palette" class="c-pink" viewBox="0 0 24 24"><!-- 配色 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M12 2a10 10 0 0 0 0 20c2.5 0 3-1.8 2.2-3.5-1-2 .3-3.7 2.5-3.7h2c5.5 0 4.6-12.8-6.7-12.8ZM8 13a1.6 1.6 0 1 0-3.2 0A1.6 1.6 0 1 0 8 13ZM10 8a1.6 1.6 0 1 0-3.2 0A1.6 1.6 0 1 0 10 8Zm5-1a1.6 1.6 0 1 0-3.2 0A1.6 1.6 0 1 0 15 7Zm4 3a1.6 1.6 0 1 0-3.2 0A1.6 1.6 0 1 0 19 10Z"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-play" class="c-green" viewBox="0 0 24 24"><!-- 运行 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M5.4 4.8q0-3.2 2.9-1.6l12 7.1q2.7 1.7 0 3.4l-12 7.1q-2.9 1.6-2.9-1.6Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-stop" class="c-red" viewBox="0 0 24 24"><!-- 停止 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <rect x="4" y="4" width="16" height="16" rx="3.2"/>
+    </g>
+  </symbol>
+  <symbol id="i-check" class="c-green" viewBox="0 0 24 24"><!-- 选中 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3.4" d="m3 12.5 5.9 5.9L21 5.9"/>
+    </g>
+  </symbol>
+  <symbol id="i-down" class="c-graphite" viewBox="0 0 24 24"><!-- 下拉 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3.2" d="m4.8 8.6 7.2 7.2 7.2-7.2"/>
+    </g>
+  </symbol>
+  <symbol id="i-rightArrow" class="c-graphite" viewBox="0 0 24 24"><!-- 展开 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3.2" d="m8.6 4.8 7.2 7.2-7.2 7.2"/>
+    </g>
+  </symbol>
+  <g id="mark-settings">
+    <path d="M10 1.5h4l.9 2.6 2.2 1 2.6-1.1 2.1 3.7-1.9 2.2v3.9l1.9 2.2-2.1 3.7-2.6-1-2.2 1-.9 2.8h-4l-.9-2.8-2.2-1-2.6 1L2.2 16l1.9-2.2V9.9L2.2 7.7 4.3 4l2.6 1.1 2.2-1ZM12 5.6a6.4 6.4 0 1 0 0 12.8 6.4 6.4 0 1 0 0-12.8Z"/>
+    <circle cx="12" cy="12" r="3.65" fill="none" stroke="currentColor" stroke-width="2.15" opacity="0.83"/>
+  </g>
+  <symbol id="i-settings" class="c-graphite" viewBox="0 0 24 24"><!-- 设置 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <use href="#mark-settings"/>
+    </g>
+  </symbol>
+  <symbol id="i-command" class="c-violet" viewBox="0 0 24 24"><!-- 命令 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.35" d="M9.1 9.1H6.2a2.9 2.9 0 1 1 2.9-2.9v11.6a2.9 2.9 0 1 1-2.9-2.9h11.6a2.9 2.9 0 1 1-2.9 2.9V6.2a2.9 2.9 0 1 1 2.9 2.9Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-puzzle" class="c-orange" viewBox="0 0 24 24"><!-- 扩展 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M2.8 7.7q0-2 2-2h3.6a3 3 0 1 1 5.9 0h2.3q2 0 2 2v2.2a3.1 3.1 0 1 1 0 6.1v3.1q0 2-2 2h-3a3.1 3.1 0 1 0-6 0H4.8q-2 0-2-2v-3.3a3 3 0 1 0 0-5.8Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-partners" class="c-pink" viewBox="0 0 24 24"><!-- 赞助商 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M12 21.5C8.6 19.2 1.6 14.6 1.6 9.2c0-6.8 7.1-8.1 10.4-3.7 3.3-4.4 10.4-3.1 10.4 3.7 0 5.4-7 10-10.4 12.3Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-sync" class="c-teal" viewBox="0 0 24 24"><!-- 同步 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.55" d="M3 9A9.4 9.4 0 0 1 19 6l2 3M21 3.5V9h-5.5"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.55" d="M21 15A9.4 9.4 0 0 1 5 18l-2-3m0 5.5V15h5.5" opacity="0.78"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-link" class="c-sky" viewBox="0 0 24 24"><!-- 链接 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.65" d="M10 6.5 12 4.5a5.3 5.3 0 0 1 7.5 7.5l-2 2m-3.5 3.5-2 2A5.3 5.3 0 0 1 4.5 12l2-2M9 15l6-6"/>
+    </g>
+  </symbol>
+  <symbol id="i-general" class="c-graphite" viewBox="0 0 24 24"><!-- 通用 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.35" d="M2.8 6.6h2m7.2 0h9.2m-18.4 11H12m7.2 0h2"/>
+      <circle cx="8.4" cy="6.6" r="3.6" fill="none" stroke="currentColor" stroke-width="2.25"/>
+      <circle cx="15.6" cy="17.6" r="3.6" fill="none" stroke="currentColor" stroke-width="2.25"/>
+    </g>
+  </symbol>
+  <symbol id="i-keys" class="c-indigo" viewBox="0 0 24 24"><!-- 快捷键 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.05" d="M5 5h14q3.4 0 3.4 3.2v7.6q0 3.2-3.4 3.2H5q-3.4 0-3.4-3.2V8.2Q1.6 5 5 5Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2" d="M5.6 9h.1m4.1 0h.1m4.1 0h.1m4.1 0h.1M5.6 12h.1m4.1 0h.1m4.1 0h.1m4.1 0h.1M8.8 15.3h6.4"/>
+    </g>
+  </symbol>
+  <symbol id="i-coins" class="c-amber" viewBox="0 0 24 24"><!-- 模型价格 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="2.1"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.95" d="M15 8.7c-1.1-2.5-6.2-2-6.2.9S15.3 11 15.3 14.5c0 2.6-5.4 3.3-6.7.7M12 5.6v1.3m0 10.2v1.3"/>
+    </g>
+  </symbol>
+  <symbol id="i-remote" class="c-sky" viewBox="0 0 24 24"><!-- 远程连接 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.3" d="M5 4.7a10.1 10.1 0 0 0 0 14.6m14-14.6a10.1 10.1 0 0 1 0 14.6" opacity="0.72"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.3" d="M8.4 8a5.25 5.25 0 0 0 0 8m7.2-8a5.25 5.25 0 0 1 0 8"/>
+      <circle cx="12" cy="12" r="2.35"/>
+    </g>
+  </symbol>
+  <symbol id="i-ssh" class="c-black" viewBox="0 0 24 24"><!-- SSH 主机 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.05" d="M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.1" d="m6.2 9.4 2.7 2.7-2.7 2.7m5.9 0h4.2"/>
+    </g>
+  </symbol>
+  <symbol id="i-globe" class="c-sky" viewBox="0 0 24 24"><!-- 代理配置 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.95" d="M12 2.4c-6.2 5.5-6.2 13.7 0 19.2 6.2-5.5 6.2-13.7 0-19.2ZM2.6 12h18.8"/>
+    </g>
+  </symbol>
+  <symbol id="i-hooks" class="c-orange" viewBox="0 0 24 24"><!-- Hook -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="10.4" cy="5.7" r="3.2" fill="none" stroke="currentColor" stroke-width="2.6"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.5" d="M10.4 9v6.7a5.2 5.2 0 1 0 10.4 0v-3.1l-3.4 3.1"/>
+      <path fill="none" stroke="currentColor" stroke-width="2" d="M2.7 12h3.6m-1.8-1.8v3.6" opacity="0.66"/>
+    </g>
+  </symbol>
+  <symbol id="i-pet" class="c-amber" viewBox="0 0 24 24"><!-- 桌面宠物 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M5.4 16q6.6-12.5 13.2 0c2 3.8-.3 6.6-4.1 5.3q-2.5-.9-5 0C5.7 22.6 3.4 19.8 5.4 16Z"/>
+      <path d="M1.9 11.4c-2-4.5 2.6-6.2 4.1-2.1s-2.6 5.9-4.1 2.1ZM7 6.5c-1.4-5.2 3.7-6 4.2-1.6S8 10.7 7 6.5Zm10 0c1.4-5.2-3.7-6-4.2-1.6S16 10.7 17 6.5ZM22.1 11.4c2-4.5-2.6-6.2-4.1-2.1s2.6 5.9 4.1 2.1Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-developer" class="c-indigo" viewBox="0 0 24 24"><!-- 开发者 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.6" d="m7.1 7-5 5 5 5m9.8-10 5 5-5 5"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.6" d="m14.4 3.7-4.8 16.6" opacity="0.75"/>
+    </g>
+  </symbol>
+  <symbol id="i-about" class="c-blue" viewBox="0 0 24 24"><!-- 关于 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="5.1" r="2.1"/>
+      <path fill="none" stroke="currentColor" stroke-width="3.15" d="M9.7 10H12v9.8m-3.5 0h7"/>
+    </g>
+  </symbol>
+  <symbol id="i-status" class="c-blue" viewBox="0 0 24 24"><!-- 状态栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.05" d="M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4Z"/>
+      <rect x="4.8" y="12.3" width="5.5" height="4.6" rx="1.1"/>
+      <rect x="12" y="12.3" width="7.2" height="4.6" rx="1.1" opacity="0.65"/>
+    </g>
+  </symbol>
+  <symbol id="i-termInfo" class="c-black" viewBox="0 0 24 24"><!-- 终端信息栏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.05" d="M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.85" d="m6 8.2 2.4 2.3L6 12.8m5.2 0h4.1"/>
+      <rect x="3" y="15.4" width="18" height="3.6" rx="1" opacity="0.72"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-suggest" class="c-violet" viewBox="0 0 24 24"><!-- 命令提示 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.9" d="M4 8.4 9.6 14 4 19.6m8.2-1h7.6"/>
+      <g transform="translate(10 0) scale(.57)"><path d="M12 1C13.9 8.7 15.3 10.1 23 12 15.3 13.9 13.9 15.3 12 23 10.1 15.3 8.7 13.9 1 12 8.7 10.1 10.1 8.7 12 1Z"/></g>
+    </g>
+  </symbol>
+  <symbol id="i-world" class="c-sky" viewBox="0 0 24 24"><!-- 全局代理 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+      <path d="M3 9c3.3 1.8 6 1 6.5 3.7l5 2-2.7 4v2.6q-2-1-2.4-5.1l-3.5-1.1Zm11.3-6-3.7 4 2.6 3.2 4.1.9 2 5.4q5.7-8.8-5-13.5Z" opacity="0.88"/>
+    </g>
+  </symbol>
+  <symbol id="i-bell" class="c-red" viewBox="0 0 24 24"><!-- 通知 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M5.3 10Q5.3 5 10 4q0-2 2-2t2 2q4.7 1 4.7 6 0 3.3 2.1 5.6Q22 17.5 20 17.5H4q-2 0-.8-1.9Q5.3 13.3 5.3 10ZM9 19.3h6q-.3 2.9-3 2.9t-3-2.9Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-brain" class="c-violet" viewBox="0 0 24 24"><!-- 智能纠正 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M11 5.5a3.2 3.2 0 0 0-6.4.5q-4 2.3-1.7 6-2.5 4.3 2.1 6a3 3 0 0 0 6 .6Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2" d="M10 8h5l3-3M10 12h10m-10 4h5l3 3" opacity="0.74"/>
+      <circle cx="18" cy="5" r="2.5"/>
+      <circle cx="20" cy="12" r="2.5"/>
+      <circle cx="18" cy="19" r="2.5"/>
+    </g>
+  </symbol>
+  <symbol id="i-route" class="c-teal" viewBox="0 0 24 24"><!-- 路由 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.45" d="M8 18.2h9a3.1 3.1 0 0 0 0-6.2H7a3.1 3.1 0 0 1 0-6.2h9"/>
+      <circle cx="5.5" cy="18.2" r="2.7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+      <circle cx="18.5" cy="5.8" r="2.7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    </g>
+  </symbol>
+  <symbol id="i-server" class="c-graphite" viewBox="0 0 24 24"><!-- 服务器 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M5 3.5h14q3 0 3 3v1.6q0 3-3 3H5q-3 0-3-3V6.5q0-3 3-3Zm3.4 3.8a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0Z"/>
+      <g transform="translate(0 9.4)"><path d="M5 3.5h14q3 0 3 3v1.6q0 3-3 3H5q-3 0-3-3V6.5q0-3 3-3Zm3.4 3.8a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0Z" opacity="0.77"/></g>
+    </g>
+  </symbol>
+  <symbol id="i-disk" class="c-graphite" viewBox="0 0 24 24"><!-- 本地存储 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M2.4 11.8 5.1 5q.5-1.2 2.3-1.2h9.2q1.8 0 2.3 1.2l2.7 6.8Z" opacity="0.64"/>
+      <path d="M5 13.2h14q3.5 0 3.5 3.5T19 20.2H5q-3.5 0-3.5-3.5T5 13.2ZM17 15a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 1 0 0-3.4Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-stars" class="c-violet" viewBox="0 0 24 24"><!-- 智能推荐 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <g transform="translate(-.4 4.4) scale(.79)"><path d="M12 1C13.9 8.7 15.3 10.1 23 12 15.3 13.9 13.9 15.3 12 23 10.1 15.3 8.7 13.9 1 12 8.7 10.1 10.1 8.7 12 1Z"/></g>
+      <g transform="translate(12 -.1) scale(.48)"><path d="M12 1C13.9 8.7 15.3 10.1 23 12 15.3 13.9 13.9 15.3 12 23 10.1 15.3 8.7 13.9 1 12 8.7 10.1 10.1 8.7 12 1Z"/></g>
+      <g transform="translate(15 13.8) scale(.34)"><path d="M12 1C13.9 8.7 15.3 10.1 23 12 15.3 13.9 13.9 15.3 12 23 10.1 15.3 8.7 13.9 1 12 8.7 10.1 10.1 8.7 12 1Z"/></g>
+    </g>
+  </symbol>
+  <symbol id="i-gift" class="c-pink" viewBox="0 0 24 24"><!-- 礼物 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2" d="M12 8C.8 8 7.8-4 12 8c4.2-12 11.2 0 0 0Z"/>
+      <rect x="1.8" y="8" width="9.1" height="4.1" rx="1.1"/>
+      <rect x="13.1" y="8" width="9.1" height="4.1" rx="1.1"/>
+      <rect x="3.3" y="13.4" width="7.6" height="7.9" rx="1.3" opacity="0.84"/>
+      <rect x="13.1" y="13.4" width="7.6" height="7.9" rx="1.3" opacity="0.84"/>
+    </g>
+  </symbol>
+  <symbol id="i-bot" class="c-violet" viewBox="0 0 24 24"><!-- 机器人 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M7 6.5h10q4 0 4 4v6.1q0 4-4 4H7q-4 0-4-4v-6.1q0-4 4-4Zm.2 5.7v2.7a1.55 1.55 0 0 0 3.1 0v-2.7a1.55 1.55 0 0 0-3.1 0Zm6.5 0v2.7a1.55 1.55 0 0 0 3.1 0v-2.7a1.55 1.55 0 0 0-3.1 0Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.2" d="M12 7V3.5M2 12v3m20-3v3"/>
+      <circle cx="12" cy="3.5" r="2"/>
+    </g>
+  </symbol>
+  <symbol id="i-braces" class="c-indigo" viewBox="0 0 24 24"><!-- 变量 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.6" d="M9 3Q6 3 6 6v3q0 3-3 3 3 0 3 3v3q0 3 3 3M15 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3"/>
+      <circle cx="12" cy="12" r="1.75"/>
+    </g>
+  </symbol>
+  <symbol id="i-book" class="c-amber" viewBox="0 0 24 24"><!-- 文档 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M1.8 4q5.2-1.5 9.3 1.3v15.3q-4.1-2.8-9.3-1.3Z"/>
+      <path d="M22.2 4q-5.2-1.5-9.3 1.3v15.3q4.1-2.8 9.3-1.3Z" opacity="0.74"/>
+    </g>
+  </symbol>
+  <symbol id="i-cat" class="c-amber" viewBox="0 0 24 24"><!-- 宠物外观 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M3 9V3q0-1 1.4-.4l5 3.5q2.6-.6 5.2 0l5-3.5Q21 2 21 3v6q5 12-9 12T3 9Zm6.8 3.6a1.6 1.6 0 1 0-3.2 0 1.6 1.6 0 1 0 3.2 0Zm7.6 0a1.6 1.6 0 1 0-3.2 0 1.6 1.6 0 1 0 3.2 0Zm-7.3 2.6q1.9 4.1 3.8 0Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-bug" class="c-red" viewBox="0 0 24 24"><!-- 诊断 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <circle cx="12" cy="6.5" r="4.5" opacity="0.7"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.1" d="M3 7l4 3m-5 4h4m-3 6 4-3m14-10-4 3m5 4h-4m3 6-4-3"/>
+      <path d="M11 21.8C3.4 21.2 3 8 11 7Zm2 0C20.6 21.2 21 8 13 7Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-monitor" class="c-blue" viewBox="0 0 24 24"><!-- 显示配置 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.25" d="M11 17H5q-3 0-3-3V6q0-3 3-3h14q3 0 3 3v4M8 21h4m-1-4v4"/>
+      <g transform="translate(11.4 10.5) scale(.5)"><use href="#mark-settings"/></g>
+    </g>
+  </symbol>
+  <symbol id="i-eyeOff" class="c-graphite" viewBox="0 0 24 24"><!-- 隐藏 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.25" d="M9 5.6q7-1.8 13 6.4l-2.2 2.7M5.1 7.5 2 12q6 8.9 15.3 5.1M9.1 10.4q-1.7 6 5.1 4.5M3.1 3.1l17.8 17.8"/>
+    </g>
+  </symbol>
+  <symbol id="i-recent" class="c-sky" viewBox="0 0 24 24"><!-- 历史目录 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M1.6 8V6.6q0-2.9 3-2.9h4.1c1.6 0 2.3 2.6 4 2.6H19q3.4 0 3.4 3.3V14H1.6Z" opacity="0.62"/>
+      <path d="M1.6 9H16a7.7 7.7 0 0 0-6 11.4H5q-3.4 0-3.4-3.4Z"/>
+      <circle cx="17" cy="16.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.9"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.55" d="M17 14v2.8l1.6.9"/>
+    </g>
+  </symbol>
+  <symbol id="i-key" class="c-amber" viewBox="0 0 24 24"><!-- 密钥 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M3 21v-4l8.3-8.3A6.3 6.3 0 1 1 15 12.5L12.6 15H10v2.6H7.6V21Zm15.4-14a1.9 1.9 0 1 0-3.8 0 1.9 1.9 0 1 0 3.8 0Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-volume" class="c-blue" viewBox="0 0 24 24"><!-- 声音 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M3 8h3.2l5.1-4.2q1.4-1 1.4 1v14.4q0 2-1.4 1L6.2 16H3q-1.5 0-1.5-1.5v-5Q1.5 8 3 8Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.1" d="M16.5 9q2.2 3 0 6m3-9q4.5 6 0 12"/>
+    </g>
+  </symbol>
+  <symbol id="i-help" class="c-blue" viewBox="0 0 24 24"><!-- 帮助 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="3" d="M7.2 8a4.8 4.8 0 1 1 7.2 3.3Q12 12.7 12 14.8"/>
+      <circle cx="12" cy="19.6" r="1.85"/>
+    </g>
+  </symbol>
+  <symbol id="i-data" class="c-indigo" viewBox="0 0 24 24"><!-- 数据库 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <ellipse cx="12" cy="5.4" rx="8.5" ry="3.4"/>
+      <path d="M3.5 8q8.5 5 17 0v4q-8.5 5.8-17 0Z" opacity="0.84"/>
+      <path d="M3.5 14q8.5 5 17 0v3.7c0 5-17 5-17 0Z" opacity="0.69"/>
+    </g>
+  </symbol>
+  <symbol id="i-wrench" class="c-graphite" viewBox="0 0 24 24"><!-- 维护 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M10 9a6.6 6.6 0 0 1 8-7l-4.2 4.2 3.8 3.8 4.3-4.3a6.6 6.6 0 0 1-7.5 8.1L7 21.2a3.2 3.2 0 0 1-4.5-4.5Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-shield" class="c-green" viewBox="0 0 24 24"><!-- 安全 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path d="M12 1.5q4.7 3 9 3.6V11q0 7-9 11.5Q3 18 3 11V5.1q4.3-.6 9-3.6ZM7 12.9l2.9 2.9q.9.9 1.8 0l5.9-6a1.2 1.2 0 0 0-1.7-1.7l-5.1 5.1-2.1-2A1.2 1.2 0 0 0 7 12.9Z"/>
+    </g>
+  </symbol>
+  <symbol id="i-plug" class="c-teal" viewBox="0 0 24 24"><!-- 连接 -->
+    <use href="#glass"/>
+    <g class="mark">
+      <path fill="none" stroke="currentColor" stroke-width="2.6" d="M8.3 2.5v6m7.4-6v6M12 15v6"/>
+      <path d="M4.6 8H19.4v3a7.4 7.4 0 0 1-14.8 0Z"/>
+      <rect x="3" y="7.4" width="18" height="2.8" rx="1.4"/>
+    </g>
+  </symbol>
+</defs>
+</svg>
+<header>
+  <nav aria-label="预览设置">
+    <div class="brand"><svg class="art" aria-hidden="true"><use href="#i-terminal"/></svg>CLI-Manager<span>图标设计</span></div>
+    <div class="tools">
+      <fieldset aria-label="图册样式">
+        <label><input type="radio" name="surface" id="glassMode" checked>彩色玻璃</label>
+        <label><input type="radio" name="surface" id="bare">纯符号</label>
+      </fieldset>
+      <fieldset aria-label="图册尺寸">
+        <label><input type="radio" name="size" id="s14" >14</label>
+        <label><input type="radio" name="size" id="s18" >18</label>
+        <label><input type="radio" name="size" id="s24" >24</label>
+        <label><input type="radio" name="size" id="s40" checked>40</label>
+        <label><input type="radio" name="size" id="s64" >64</label>
+        <span class="unit">px</span>
+      </fieldset>
+      <fieldset aria-label="主题">
+        <label><input type="radio" name="theme" id="light" checked>浅色</label>
+        <label><input type="radio" name="theme" id="dark" >深色</label>
+      </fieldset>
+    </div>
+  </nav>
+</header>
+<main>
+  <div class="hero">
+    <svg class="wallpaper" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ocean" x1="0" y1="0" x2=".9" y2=".35">
+          <stop stop-color="#71ebff"/><stop offset=".68" stop-color="#0076ff"/><stop offset="1" stop-color="#4952e8"/>
+        </linearGradient>
+        <linearGradient id="aurora" x1=".1" y1=".5" x2="1" y2=".5">
+          <stop stop-color="#8365ff"/><stop offset=".62" stop-color="#c271ff"/><stop offset="1" stop-color="#ffaf97"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#ocean)" d="M0 229C285 227 340 278 520 115S790 1 1000 108V229Z"/>
+      <path fill="url(#aurora)" d="M352 224C532 144 702 236 818 80S973-16 1010 0V225Z"/>
+      <path fill="url(#ocean)" opacity=".75" d="M610 222C836 212 857 114 1000 156V223Z"/>
+    </svg>
+    <div>
+      <div class="kicker">CLI-MANAGER &nbsp; / &nbsp; 07</div>
+      <h1>凝彩<span>苹果风格 · V7</span></h1>
+      <p>95 枚图标 · 悬停或聚焦可放大并查看图形 ID</p>
+    </div>
+    <div class="showcase" aria-label="彩色玻璃示例">
+      <svg class="art" aria-hidden="true"><use href="#i-files"/></svg>
+      <svg class="art" aria-hidden="true"><use href="#i-terminal"/></svg>
+      <svg class="art" aria-hidden="true"><use href="#i-stats"/></svg>
+      <svg class="art" aria-hidden="true"><use href="#i-layers"/></svg>
+      <svg class="art" aria-hidden="true"><use href="#i-partners"/></svg>
+    </div>
+  </div>
+  <!-- 两条工具栏固定为 18px，用于校对小尺寸轮廓。 -->
+  <div class="rails">
+    <div class="rail light">
+      <span class="unit">18 px</span>
+      <span title="新建终端"><svg class="art" aria-hidden="true"><use href="#i-new"/></svg></span>
+      <span title="命令模板"><svg class="art" aria-hidden="true"><use href="#i-template"/></svg></span>
+      <span title="全屏"><svg class="art" aria-hidden="true"><use href="#i-full"/></svg></span>
+      <i></i>
+      <span title="历史会话"><svg class="art" aria-hidden="true"><use href="#i-history"/></svg></span>
+      <span title="回放"><svg class="art" aria-hidden="true"><use href="#i-replay"/></svg></span>
+      <span class="selected" title="Git 分支"><svg class="art" aria-hidden="true"><use href="#i-git"/></svg></span>
+      <span title="文件"><svg class="art" aria-hidden="true"><use href="#i-files"/></svg></span>
+      <span title="统计"><svg class="art" aria-hidden="true"><use href="#i-stats"/></svg></span>
+      <span title="供应商"><svg class="art" aria-hidden="true"><use href="#i-providers"/></svg></span>
+      <span title="系统资源"><svg class="art" aria-hidden="true"><use href="#i-cpu"/></svg></span>
+      <i></i>
+      <span title="后台任务"><svg class="art" aria-hidden="true"><use href="#i-layers"/></svg></span>
+    </div>
+    <div class="rail dark">
+      <span class="unit">18 px</span>
+      <span title="新建终端"><svg class="art" aria-hidden="true"><use href="#i-new"/></svg></span>
+      <span title="命令模板"><svg class="art" aria-hidden="true"><use href="#i-template"/></svg></span>
+      <span title="全屏"><svg class="art" aria-hidden="true"><use href="#i-full"/></svg></span>
+      <i></i>
+      <span title="历史会话"><svg class="art" aria-hidden="true"><use href="#i-history"/></svg></span>
+      <span title="回放"><svg class="art" aria-hidden="true"><use href="#i-replay"/></svg></span>
+      <span class="selected" title="Git 分支"><svg class="art" aria-hidden="true"><use href="#i-git"/></svg></span>
+      <span title="文件"><svg class="art" aria-hidden="true"><use href="#i-files"/></svg></span>
+      <span title="统计"><svg class="art" aria-hidden="true"><use href="#i-stats"/></svg></span>
+      <span title="供应商"><svg class="art" aria-hidden="true"><use href="#i-providers"/></svg></span>
+      <span title="系统资源"><svg class="art" aria-hidden="true"><use href="#i-cpu"/></svg></span>
+      <i></i>
+      <span title="后台任务"><svg class="art" aria-hidden="true"><use href="#i-layers"/></svg></span>
+    </div>
+  </div>
+  <section>
+    <div class="heading">
+      <span class="num">01</span>
+      <h2>终端工具栏</h2>
+      <p>侧栏与面板标签共用图形</p>
+    </div>
+    <div class="grid" style="--columns:12">
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-new"/></svg>
+        <figcaption data-id="i-new">新建终端</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-template"/></svg>
+        <figcaption data-id="i-template">命令模板</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-full"/></svg>
+        <figcaption data-id="i-full">全屏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-exit"/></svg>
+        <figcaption data-id="i-exit">退出全屏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-history"/></svg>
+        <figcaption data-id="i-history">历史会话</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-replay"/></svg>
+        <figcaption data-id="i-replay">回放</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-git"/></svg>
+        <figcaption data-id="i-git">Git 分支</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-files"/></svg>
+        <figcaption data-id="i-files">文件</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-stats"/></svg>
+        <figcaption data-id="i-stats">统计</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-providers"/></svg>
+        <figcaption data-id="i-providers">供应商</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-cpu"/></svg>
+        <figcaption data-id="i-cpu">系统资源</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-layers"/></svg>
+        <figcaption data-id="i-layers">后台任务</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="heading">
+      <span class="num">02</span>
+      <h2>工作区与窗口</h2>
+      <p>窗口控制使用中性色</p>
+    </div>
+    <div class="grid" style="--columns:12">
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-terminal"/></svg>
+        <figcaption data-id="i-terminal">终端</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-launch"/></svg>
+        <figcaption data-id="i-launch">外部终端</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-splitX"/></svg>
+        <figcaption data-id="i-splitX">左右分屏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-splitY"/></svg>
+        <figcaption data-id="i-splitY">上下分屏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-expand"/></svg>
+        <figcaption data-id="i-expand">放大窗格</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-shrink"/></svg>
+        <figcaption data-id="i-shrink">还原窗格</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-undo"/></svg>
+        <figcaption data-id="i-undo">撤销关闭</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-cloud"/></svg>
+        <figcaption data-id="i-cloud">云同步</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-minus"/></svg>
+        <figcaption data-id="i-minus">最小化</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-square"/></svg>
+        <figcaption data-id="i-square">最大化</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-restore"/></svg>
+        <figcaption data-id="i-restore">还原窗口</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-x"/></svg>
+        <figcaption data-id="i-x">关闭</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="heading">
+      <span class="num">03</span>
+      <h2>布局与停靠</h2>
+      <p>内侧色块表示停靠位置，箭头表示操作方向</p>
+    </div>
+    <div class="grid" style="--columns:12">
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-left"/></svg>
+        <figcaption data-id="i-left">停靠左侧</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-right"/></svg>
+        <figcaption data-id="i-right">停靠右侧</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-top"/></svg>
+        <figcaption data-id="i-top">停靠顶部</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-bottom"/></svg>
+        <figcaption data-id="i-bottom">停靠底部</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-leftOpen"/></svg>
+        <figcaption data-id="i-leftOpen">展开左栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-leftClose"/></svg>
+        <figcaption data-id="i-leftClose">收起左栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-rightOpen"/></svg>
+        <figcaption data-id="i-rightOpen">展开右栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-rightClose"/></svg>
+        <figcaption data-id="i-rightClose">收起右栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-topOpen"/></svg>
+        <figcaption data-id="i-topOpen">展开顶栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-topClose"/></svg>
+        <figcaption data-id="i-topClose">收起顶栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-reset"/></svg>
+        <figcaption data-id="i-reset">重置布局</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-more"/></svg>
+        <figcaption data-id="i-more">更多</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="heading">
+      <span class="num">04</span>
+      <h2>菜单与常用动作</h2>
+      <p>文件操作沿用同一文件夹轮廓</p>
+    </div>
+    <div class="grid" style="--columns:12">
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-add"/></svg>
+        <figcaption data-id="i-add">添加</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-copy"/></svg>
+        <figcaption data-id="i-copy">复制</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-edit"/></svg>
+        <figcaption data-id="i-edit">编辑</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-delete"/></svg>
+        <figcaption data-id="i-delete">删除</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-search"/></svg>
+        <figcaption data-id="i-search">搜索</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-filter"/></svg>
+        <figcaption data-id="i-filter">筛选</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-locate"/></svg>
+        <figcaption data-id="i-locate">定位</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-pin"/></svg>
+        <figcaption data-id="i-pin">置顶</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-openFolder"/></svg>
+        <figcaption data-id="i-openFolder">打开文件夹</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-addFolder"/></svg>
+        <figcaption data-id="i-addFolder">新建文件夹</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-codeFile"/></svg>
+        <figcaption data-id="i-codeFile">浏览文件</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-palette"/></svg>
+        <figcaption data-id="i-palette">配色</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="heading">
+      <span class="num">05</span>
+      <h2>快捷入口与状态</h2>
+      <p>运行与停止同时用形状和颜色区分</p>
+    </div>
+    <div class="grid" style="--columns:12">
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-play"/></svg>
+        <figcaption data-id="i-play">运行</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-stop"/></svg>
+        <figcaption data-id="i-stop">停止</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-check"/></svg>
+        <figcaption data-id="i-check">选中</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-down"/></svg>
+        <figcaption data-id="i-down">下拉</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-rightArrow"/></svg>
+        <figcaption data-id="i-rightArrow">展开</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-settings"/></svg>
+        <figcaption data-id="i-settings">设置</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-command"/></svg>
+        <figcaption data-id="i-command">命令</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-history"/></svg>
+        <figcaption data-id="i-history">历史记录</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-puzzle"/></svg>
+        <figcaption data-id="i-puzzle">扩展</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-partners"/></svg>
+        <figcaption data-id="i-partners">赞助商</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-sync"/></svg>
+        <figcaption data-id="i-sync">同步</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-link"/></svg>
+        <figcaption data-id="i-link">链接</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="heading">
+      <span class="num">06</span>
+      <h2>设置导航</h2>
+      <p>21 个分类，与主界面共用图形</p>
+    </div>
+    <div class="grid" style="--columns:7">
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-general"/></svg>
+        <figcaption data-id="i-general">通用</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-terminal"/></svg>
+        <figcaption data-id="i-terminal">终端</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-keys"/></svg>
+        <figcaption data-id="i-keys">快捷键</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-template"/></svg>
+        <figcaption data-id="i-template">命令模板</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-providers"/></svg>
+        <figcaption data-id="i-providers">供应商</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-puzzle"/></svg>
+        <figcaption data-id="i-puzzle">MCP 与 Skills</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-coins"/></svg>
+        <figcaption data-id="i-coins">模型价格</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-remote"/></svg>
+        <figcaption data-id="i-remote">远程连接</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-ssh"/></svg>
+        <figcaption data-id="i-ssh">SSH 主机</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-globe"/></svg>
+        <figcaption data-id="i-globe">代理配置</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-sync"/></svg>
+        <figcaption data-id="i-sync">同步</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-history"/></svg>
+        <figcaption data-id="i-history">历史会话</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-hooks"/></svg>
+        <figcaption data-id="i-hooks">Hook</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-left"/></svg>
+        <figcaption data-id="i-left">侧边栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-pet"/></svg>
+        <figcaption data-id="i-pet">桌面宠物</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-developer"/></svg>
+        <figcaption data-id="i-developer">开发者</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-partners"/></svg>
+        <figcaption data-id="i-partners">赞助商</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-about"/></svg>
+        <figcaption data-id="i-about">关于</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-status"/></svg>
+        <figcaption data-id="i-status">状态栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-termInfo"/></svg>
+        <figcaption data-id="i-termInfo">终端信息栏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-suggest"/></svg>
+        <figcaption data-id="i-suggest">命令提示</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="heading">
+      <span class="num">07</span>
+      <h2>设置页内图标</h2>
+      <p>33 个图标，重复功能直接引用母版</p>
+    </div>
+    <div class="grid" style="--columns:11">
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-globe"/></svg>
+        <figcaption data-id="i-globe">Web 服务</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-world"/></svg>
+        <figcaption data-id="i-world">全局代理</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-link"/></svg>
+        <figcaption data-id="i-link">链接</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-bell"/></svg>
+        <figcaption data-id="i-bell">通知</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-providers"/></svg>
+        <figcaption data-id="i-providers">故障转移</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-brain"/></svg>
+        <figcaption data-id="i-brain">智能纠正</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-route"/></svg>
+        <figcaption data-id="i-route">路由</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-server"/></svg>
+        <figcaption data-id="i-server">服务器</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-disk"/></svg>
+        <figcaption data-id="i-disk">本地存储</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-stars"/></svg>
+        <figcaption data-id="i-stars">智能推荐</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-gift"/></svg>
+        <figcaption data-id="i-gift">礼物</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-bot"/></svg>
+        <figcaption data-id="i-bot">机器人</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-braces"/></svg>
+        <figcaption data-id="i-braces">变量</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-book"/></svg>
+        <figcaption data-id="i-book">文档</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-cat"/></svg>
+        <figcaption data-id="i-cat">宠物外观</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-history"/></svg>
+        <figcaption data-id="i-history">历史记录</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-git"/></svg>
+        <figcaption data-id="i-git">分支</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-cpu"/></svg>
+        <figcaption data-id="i-cpu">处理器</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-bug"/></svg>
+        <figcaption data-id="i-bug">诊断</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-monitor"/></svg>
+        <figcaption data-id="i-monitor">显示配置</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-eyeOff"/></svg>
+        <figcaption data-id="i-eyeOff">隐藏</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-files"/></svg>
+        <figcaption data-id="i-files">目录</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-openFolder"/></svg>
+        <figcaption data-id="i-openFolder">打开目录</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-codeFile"/></svg>
+        <figcaption data-id="i-codeFile">配置文件</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-recent"/></svg>
+        <figcaption data-id="i-recent">历史目录</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-key"/></svg>
+        <figcaption data-id="i-key">密钥</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-volume"/></svg>
+        <figcaption data-id="i-volume">声音</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-help"/></svg>
+        <figcaption data-id="i-help">帮助</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-terminal"/></svg>
+        <figcaption data-id="i-terminal">终端</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-data"/></svg>
+        <figcaption data-id="i-data">数据库</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-wrench"/></svg>
+        <figcaption data-id="i-wrench">维护</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-shield"/></svg>
+        <figcaption data-id="i-shield">安全</figcaption>
+      </figure>
+      <figure tabindex="0">
+        <svg class="art" aria-hidden="true"><use href="#i-plug"/></svg>
+        <figcaption data-id="i-plug">连接</figcaption>
+      </figure>
+    </div>
+  </section>
+  <footer>
+    <span>原创设计稿 · 不含项目树、品牌、模型和 Shell 标识。</span>
+    <b>CLI-MANAGER &nbsp; / &nbsp; 24 × 24 SVG</b>
+  </footer>
+</main>
+</body>
+</html>

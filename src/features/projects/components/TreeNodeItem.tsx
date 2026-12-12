@@ -5,7 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import type { TreeNode as TNode } from "../../../shared/types/index";
 import { countProjectsInNode, type ProviderBadge } from "../api/projectStore";
 import { useTreeActions, worktreeListCollapseId } from "./TreeContext";
-import { ChevronRight, AlertTriangle, Link2, Pin, Play } from "../../../shared/ui/homeIcons";
+import { ChevronRight, AlertTriangle, Link2, Pin, Play } from "../../../shared/ui/projectTreeIcons";
 import { VendorIcon, inferVendor } from "../../../shared/ui/VendorIcon";
 import { WorktreeIcon } from "../../../shared/ui/WorktreeIcon";
 import { useI18n } from "../../../shared/i18n/index";

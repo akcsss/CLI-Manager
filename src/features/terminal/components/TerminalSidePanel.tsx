@@ -1,5 +1,6 @@
+import { symbolColor } from "../../../shared/ui/refinedSymbols";
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowLeftRight, BarChart3, Cpu, Folder, GitBranch, TERMINAL_PANEL_ICON_COLORS as PANEL_COLORS } from "../../../shared/ui/homeIcons";
+import { Activity, ArrowLeftRight, BarChart3, Cpu, Folder, GitBranch } from "../../../shared/ui/homeIcons";
 import { TERM_PANEL, panelColorTint } from "../../stats/api/termStatsUi";
 import { ResizableTerminalPanelFrame } from "./ResizableTerminalPanelFrame";
 import { SystemResourcesPanel } from "./SystemResourcesPanel";
@@ -8,7 +9,7 @@ import type { NativeProviderAppType } from "../../settings/api/nativeProviderTyp
 import type { HistoryMessageTarget } from "../../history/index";
 import { useI18n } from "../../../shared/i18n/index";
 import type { WorkspaceDockSide } from "../../../shared/lib/workspaceLayout";
-import { TERMINAL_PANEL_WIDTH_DEFAULTS } from "../../../shared/preferences/settingsStore";
+import { TERMINAL_PANEL_WIDTH_DEFAULTS, useSettingsStore } from "../../../shared/preferences/settingsStore";
 
 const GitChangesPanel = lazy(() =>
   import("../../git/api/GitChangesPanel").then((module) => ({ default: module.GitChangesPanel }))
@@ -50,6 +51,24 @@ interface TerminalSidePanelProps {
   onOpenHistoryMessage?: (target: HistoryMessageTarget) => void;
 }
 
+const CLASSIC_COLORS = {
+  stats: "#34C759",
+  systemResources: "#FF9F0A",
+  replay: "#FF375F",
+  git: "#FF9500",
+  files: "#4B95FB",
+  providers: "#5856D6",
+} as const;
+
+const SYMBOL_COLORS = {
+  stats: symbolColor("stats"),
+  systemResources: symbolColor("cpu"),
+  replay: symbolColor("replay"),
+  git: symbolColor("git"),
+  files: symbolColor("files"),
+  providers: symbolColor("providers"),
+};
+
 export function TerminalSidePanel({
   open,
   dockSide,
@@ -75,15 +94,16 @@ export function TerminalSidePanel({
   const gitEnabled = visibleTabs.includes("git");
   const filesEnabled = visibleTabs.includes("files");
   const providersEnabled = visibleTabs.includes("providers");
+  const colors = useSettingsStore((state) => state.settingsIconStyle === "refined" ? SYMBOL_COLORS : CLASSIC_COLORS);
   const allTabs = [
-    { key: "stats" as const, label: t("terminal.panel.sideStats"), color: PANEL_COLORS.stats, icon: <BarChart3 size={16} strokeWidth={1.8} /> },
+    { key: "stats" as const, label: t("terminal.panel.sideStats"), color: colors.stats, icon: <BarChart3 size={16} strokeWidth={1.8} /> },
     ...(systemResourcesEnabled
-      ? [{ key: "systemResources" as const, label: t("terminal.panel.systemResources"), color: PANEL_COLORS.systemResources, icon: <Cpu size={16} strokeWidth={1.8} /> }]
+      ? [{ key: "systemResources" as const, label: t("terminal.panel.systemResources"), color: colors.systemResources, icon: <Cpu size={16} strokeWidth={1.8} /> }]
       : []),
-    { key: "replay" as const, label: t("terminal.panel.replay"), color: PANEL_COLORS.replay, icon: <Activity size={16} strokeWidth={1.8} /> },
-    { key: "git" as const, label: t("terminal.panel.gitChanges"), color: PANEL_COLORS.git, icon: <GitBranch size={16} strokeWidth={1.8} /> },
-    { key: "files" as const, label: t("terminal.panel.files"), color: PANEL_COLORS.files, icon: <Folder size={16} strokeWidth={1.8} />, disabled: filesTabDisabled },
-    { key: "providers" as const, label: t("terminal.panel.providers"), color: PANEL_COLORS.providers, icon: <ArrowLeftRight size={16} strokeWidth={1.8} /> },
+    { key: "replay" as const, label: t("terminal.panel.replay"), color: colors.replay, icon: <Activity size={16} strokeWidth={1.8} /> },
+    { key: "git" as const, label: t("terminal.panel.gitChanges"), color: colors.git, icon: <GitBranch size={16} strokeWidth={1.8} /> },
+    { key: "files" as const, label: t("terminal.panel.files"), color: colors.files, icon: <Folder size={16} strokeWidth={1.8} />, disabled: filesTabDisabled },
+    { key: "providers" as const, label: t("terminal.panel.providers"), color: colors.providers, icon: <ArrowLeftRight size={16} strokeWidth={1.8} /> },
   ];
   const tabs = allTabs.filter((tab) => visibleTabs.includes(tab.key));
   const tabLayoutKey = tabs.map((tab) => `${tab.key}:${tab.label}`).join("|");

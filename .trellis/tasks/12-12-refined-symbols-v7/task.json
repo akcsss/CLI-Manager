@@ -1,0 +1,13 @@
+{
+  "id": "refined-symbols-v7",
+  "name": "refined-symbols-v7",
+  "title": "精致图标切换到 V7 纯符号",
+  "status": "completed",
+  "completedAt": "2026-12-12",
+  "verification": "verification.md",
+  "dev_type": "frontend",
+  "createdAt": "2026-12-12",
+  "branch": "master",
+  "base_commit": "a9e183cb",
+  "targetVersion": "TEMP"
+}
