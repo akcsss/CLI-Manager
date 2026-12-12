@@ -1,3 +1,4 @@
+import type { WebBridgeWork } from "./webBridgePolling";
 import { invoke } from "@tauri-apps/api/core";
 import { webDeviceStatusSource } from "./webDeviceStatus";
 import type { TerminalActivity } from "../types/webBrowser";
@@ -117,6 +118,9 @@ export const webDeviceApi = {
   clearPairing: () => webDeviceStatusSource.request(() => invoke<WebDeviceStatus>("web_device_clear_pairing")),
   mobileTicket: (revoke = false) => invoke<{ url: string; expiresAt: number } | null>("web_device_mobile_ticket", { revoke }),
   takeOperations: () => invoke<WebDeviceOperation[]>("web_device_take_operations"),
+  waitBridgeWork: (operationSeq: number) =>
+    invoke<WebBridgeWork>("web_device_wait_bridge_work", { timeoutMs: 4_000, operationSeq }),
+  waitInputBoundary: (delayMs: number) => invoke<void>("web_device_wait_input_boundary", { delayMs }),
   takeTerminalCommands: () => invoke<WebTerminalCommand[]>("web_device_take_terminal_commands"),
   terminalOutput: (
     sessionId: string,

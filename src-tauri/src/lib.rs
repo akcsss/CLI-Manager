@@ -868,6 +868,8 @@ pub fn run() {
             commands::web_device::web_device_create_pairing,
             commands::web_device::web_device_clear_pairing,
             commands::web_device::web_device_take_operations,
+            commands::web_device::web_device_wait_bridge_work,
+            commands::web_device::web_device_wait_input_boundary,
             commands::web_device::web_device_take_terminal_commands,
             commands::web_device::web_device_terminal_output,
             commands::web_device::web_device_terminal_status,

@@ -1,12 +1,19 @@
+export interface WebBridgeWork {
+  terminalReady: boolean;
+  operationSeq: number;
+}
+
 interface BridgePollingCallbacks {
   getStatus: () => Promise<{ connected: boolean; paired: boolean }>;
-  drainTerminalCommands: () => Promise<void>;
+  waitBridgeWork: (operationSeq: number) => Promise<WebBridgeWork>;
+  drainTerminalCommands: (isCurrent: () => boolean) => Promise<void>;
   drainOperations: () => Promise<void>;
+  syncControlModes: () => Promise<void>;
   onConnected: () => void;
   onError: (error: unknown) => void;
 }
 
-/** Keep fast command polling off while disconnected; never overlap status probes. */
+/** The native wait, not a WebView timer, drives input even when minimized. */
 export function startWebBridgePolling(callbacks: BridgePollingCallbacks) {
   let disposed = false;
   let online = false;
@@ -14,7 +21,10 @@ export function startWebBridgePolling(callbacks: BridgePollingCallbacks) {
   let checkAgain = false;
   let operationWakePending = false;
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
-  let drainingTerminal = false;
+  let waiting = false;
+  let connection = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let operationSeq = 0;
   let drainingOperations = false;
 
   async function drainOperationsNow() {
@@ -37,6 +47,32 @@ export function startWebBridgePolling(callbacks: BridgePollingCallbacks) {
     }
   }
 
+  async function waitForWork() {
+    if (waiting || disposed || !online) return;
+    waiting = true;
+    try {
+      while (online && !disposed) {
+        const current = connection;
+        const isCurrent = () => !disposed && online && current === connection;
+        const work = await callbacks.waitBridgeWork(operationSeq);
+        // Waiting is non-consuming. Ignore late replies after disconnect or unmount.
+        if (!isCurrent()) continue;
+        if (work.operationSeq !== operationSeq) {
+          operationSeq = work.operationSeq;
+          void drainOperationsNow();
+        }
+        if (work.terminalReady) await callbacks.drainTerminalCommands(isCurrent);
+      }
+    } catch (error) {
+      if (!disposed && online) {
+        callbacks.onError(error);
+        retryTimer = setTimeout(() => void waitForWork(), 1_000);
+      }
+    } finally {
+      waiting = false;
+    }
+  }
+
   async function checkStatus() {
     if (disposed) return;
     if (checking) { checkAgain = true; return; }
@@ -47,7 +83,13 @@ export function startWebBridgePolling(callbacks: BridgePollingCallbacks) {
       const connected = status.connected && status.paired;
       const becameConnected = connected && !online;
       online = connected;
-      if (becameConnected) callbacks.onConnected();
+      if (becameConnected) {
+        connection++;
+        operationSeq = 0;
+        clearTimeout(retryTimer);
+        void waitForWork();
+        callbacks.onConnected();
+      }
       if (connected && operationWakePending) {
         operationWakePending = false;
         void drainOperationsNow();
@@ -64,14 +106,11 @@ export function startWebBridgePolling(callbacks: BridgePollingCallbacks) {
     }
   }
 
-  const terminalTimer = setInterval(async () => {
-    if (!online || disposed || drainingTerminal) return;
-    drainingTerminal = true;
-    try { await callbacks.drainTerminalCommands(); }
-    catch (error) { if (!disposed) callbacks.onError(error); }
-    finally { drainingTerminal = false; }
-  }, 75);
-  const operationTimer = setInterval(() => void drainOperationsNow(), 1_000);
+  const controlTimer = setInterval(() => {
+    if (!online || disposed) return;
+    void callbacks.syncControlModes().catch((error) => { if (!disposed) callbacks.onError(error); });
+  }, 100);
+  const operationTimer = setInterval(() => void drainOperationsNow(), 5_000);
   void checkStatus();
 
   return {
@@ -94,7 +133,8 @@ export function startWebBridgePolling(callbacks: BridgePollingCallbacks) {
       online = false;
       operationWakePending = false;
       clearTimeout(statusTimer);
-      clearInterval(terminalTimer);
+      clearTimeout(retryTimer);
+      clearInterval(controlTimer);
       clearInterval(operationTimer);
     },
   };

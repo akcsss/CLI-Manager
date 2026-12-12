@@ -6,7 +6,7 @@
 
 use cli_manager_web_protocol::{
     ConversationEvent, DeviceToServerFrame, HistorySessionSummary, OperationError, OperationStatus,
-    OperationView, ServerToDeviceFrame, TerminalCommand, TerminalOutputFrame, WorkspaceSnapshot,
+    OperationView, ServerToDeviceFrame, TerminalOutputFrame, WorkspaceSnapshot,
     DEVICE_PROTOCOL_VERSION,
 };
 use serde::{Deserialize, Serialize};
@@ -25,6 +25,8 @@ use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Error as WsError, Message, WebSocket};
 use uuid::Uuid;
 
+#[path = "infrastructure/web/bridge_inbox.rs"]
+pub(crate) mod bridge_inbox;
 #[path = "infrastructure/web/device_urls.rs"]
 mod device_urls;
 pub(crate) use device_urls::{normalize_device_url, normalize_public_url};
@@ -50,7 +52,7 @@ const PAIRING_LIFETIME_MS: i64 = 5 * 60 * 1000;
 const IDLE_EXIT_AFTER: Duration = Duration::from_secs(10 * 60);
 const CONTROL_CONNECT_TIMEOUT: Duration = Duration::from_millis(200);
 const CONTROL_RETRY_DELAY: Duration = Duration::from_secs(3);
-pub(crate) const PROTOCOL_VERSION: u16 = 9;
+pub(crate) const PROTOCOL_VERSION: u16 = 10;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -127,6 +129,10 @@ pub enum Request {
     CreatePairing,
     ClearPairing,
     TakeOperations,
+    WaitBridgeWork {
+        timeout_ms: u64,
+        operation_seq: u32,
+    },
     TakeTerminalCommands,
     TerminalOutput {
         session_id: String,
@@ -237,7 +243,7 @@ impl OperationQueue {
 pub struct DaemonState {
     runtime: Arc<Mutex<RuntimeState>>,
     operations: Arc<Mutex<OperationQueue>>,
-    terminal_commands: Arc<Mutex<VecDeque<TerminalCommand>>>,
+    inbox: Arc<bridge_inbox::BridgeInbox<MAX_TERMINAL_COMMANDS>>,
     outbound: Arc<Mutex<crate::web_device_outbox::WebDeviceOutbox>>,
     output_ready: Arc<tokio::sync::Notify>,
     generation: Arc<AtomicU64>,
@@ -252,7 +258,7 @@ impl DaemonState {
         Self {
             runtime: Arc::new(Mutex::new(RuntimeState::default())),
             operations: Arc::new(Mutex::new(OperationQueue::default())),
-            terminal_commands: Arc::new(Mutex::new(VecDeque::new())),
+            inbox: Arc::default(),
             outbound: Arc::new(Mutex::new(
                 crate::web_device_outbox::WebDeviceOutbox::default(),
             )),
@@ -463,14 +469,15 @@ impl DaemonState {
                 )
                 .unwrap(),
             )),
+            Request::WaitBridgeWork {
+                timeout_ms,
+                operation_seq,
+            } => {
+                let work = self.inbox.wait(timeout_ms, operation_seq)?;
+                Ok(Some(serde_json::to_value(work).unwrap()))
+            }
             Request::TakeTerminalCommands => {
-                let commands = self
-                    .terminal_commands
-                    .lock()
-                    .map_err(|_| "web daemon terminal command lock poisoned")?
-                    .drain(..)
-                    .collect::<Vec<_>>();
-                Ok(Some(serde_json::to_value(commands).unwrap()))
+                Ok(Some(serde_json::to_value(self.inbox.take()?).unwrap()))
             }
             Request::TranscriptChanged { session_id } => {
                 let supported = {
@@ -827,25 +834,21 @@ impl DaemonState {
                 }
             }
             ServerToDeviceFrame::OperationRequest { operation } => {
-                let inserted = self
+                let mut operations = self
                     .operations
                     .lock()
-                    .map_err(|_| "web daemon operation lock poisoned")?
-                    .push(operation);
-                if !inserted {
+                    .map_err(|_| "web daemon operation lock poisoned")?;
+                let previous = operations.pending.len();
+                if !operations.push(operation) {
                     return Err("web device operation queue is full".to_string());
                 }
-            }
-            ServerToDeviceFrame::TerminalCommand { command } => {
-                let mut commands = self
-                    .terminal_commands
-                    .lock()
-                    .map_err(|_| "web daemon terminal command lock poisoned")?;
-                if commands.len() >= MAX_TERMINAL_COMMANDS {
-                    commands.pop_front();
+                // Duplicate deliveries are accepted but do not create new work.
+                if operations.pending.len() != previous {
+                    drop(operations);
+                    self.inbox.operation_inserted()?;
                 }
-                commands.push_back(command);
             }
+            ServerToDeviceFrame::TerminalCommand { command } => self.inbox.push(command)?,
             ServerToDeviceFrame::OperationAck {
                 operation_id,
                 status,
@@ -1214,7 +1217,7 @@ fn request_with_info<T: for<'de> Deserialize<'de>>(
 }
 
 fn control_protocol_version(discovered: u16, upgrade: bool) -> Result<u16, String> {
-    if discovered == PROTOCOL_VERSION || (upgrade && matches!(discovered, 1..=8)) {
+    if discovered == PROTOCOL_VERSION || (upgrade && matches!(discovered, 1..=9)) {
         Ok(discovered)
     } else {
         Err("web_daemon_protocol_mismatch: finish pending operations before upgrading the Web daemon".into())
@@ -1639,6 +1642,55 @@ mod tests {
         assert!(connector.connect(&info).is_err());
         info.token = "replacement-daemon-token".into();
         assert!(connector.connect(&info).is_ok());
+    }
+
+    #[test]
+    fn bridge_wait_roundtrip_observes_new_operations_and_preserves_terminal_commands() {
+        use cli_manager_web_protocol::TerminalCommand;
+
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let info = control_info(listener.local_addr().unwrap().port());
+        let state = DaemonState::new(PathBuf::new(), info.clone());
+        let operation = OperationView {
+            id: "op".into(),
+            device_id: "d".into(),
+            kind: "project.start".into(),
+            status: OperationStatus::Submitted,
+            idempotency_key: "k".into(),
+            payload: serde_json::json!({}),
+            result: None,
+            error: None,
+            created_at: 1,
+            updated_at: 1,
+        };
+        for operation in [operation.clone(), operation] {
+            state
+                .handle_server_frame(ServerToDeviceFrame::OperationRequest { operation }, 0)
+                .unwrap();
+        }
+        let command = TerminalCommand::Input {
+            session_id: "s".into(),
+            data: "\r".into(),
+        };
+        let frame = ServerToDeviceFrame::TerminalCommand {
+            command: command.clone(),
+        };
+        state.handle_server_frame(frame, 0).unwrap();
+        let server = thread::spawn(move || state.handle_client(listener.accept().unwrap().0));
+        thread::spawn(move || {
+            let wait = Request::WaitBridgeWork {
+                timeout_ms: 4_000,
+                operation_seq: 0,
+            };
+            let work = request_with_info::<Value>(wait, false, &info).unwrap();
+            assert_eq!(work, serde_json::json!({"terminalReady": true, "operationSeq": 1}));
+            let batch: Vec<TerminalCommand> =
+                request_with_info(Request::TakeTerminalCommands, false, &info).unwrap();
+            assert_eq!(batch, [command]);
+        })
+        .join()
+        .unwrap();
+        server.join().unwrap();
     }
 
     #[test]

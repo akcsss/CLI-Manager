@@ -1,0 +1,14 @@
+{
+  "id": "tap-background-input",
+  "name": "tap-background-input",
+  "title": "修复 #302 最小化或托盘时 Tap/Web 输入延迟与提交丢失",
+  "status": "completed",
+  "completedAt": "2026-12-12",
+  "verification": "verification.md",
+  "dev_type": "fullstack",
+  "createdAt": "2026-12-12",
+  "branch": "master",
+  "base_commit": "5287f3b4",
+  "targetVersion": "1.5.5",
+  "issue": "https://github.com/dark-hxx/CLI-Manager/issues/302"
+}

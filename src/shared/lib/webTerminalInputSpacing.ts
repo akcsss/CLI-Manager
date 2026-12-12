@@ -3,7 +3,7 @@ export const TERMINAL_INPUT_BOUNDARY_MS = 50;
 const CONTROL_ONLY_BYTES = /^[\x00-\x1f\x7f]+$/;
 const BRACKETED_PASTE_SEQUENCE = /\x1b\[20[01]~/;
 
-function isInputBoundaryFrame(data: string): boolean {
+export function isInputBoundaryFrame(data: string): boolean {
   return CONTROL_ONLY_BYTES.test(data) || BRACKETED_PASTE_SEQUENCE.test(data);
 }
 

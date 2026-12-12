@@ -24,6 +24,7 @@ use uuid::Uuid;
 mod attachments;
 
 use crate::shell_resolver::silent_command;
+use crate::web_daemon::bridge_inbox::{BridgeInbox, BridgeWork};
 
 const PROFILE_FILE_NAME: &str = "web-device.json";
 const DEV_PROFILE_FILE_NAME: &str = "web-device.dev.json";
@@ -225,7 +226,7 @@ impl OperationQueue {
 pub struct WebDeviceManager {
     runtime: Arc<Mutex<RuntimeState>>,
     operations: Arc<Mutex<OperationQueue>>,
-    terminal_commands: Arc<Mutex<VecDeque<TerminalCommand>>>,
+    inbox: Arc<BridgeInbox<MAX_TERMINAL_COMMANDS>>,
     outbound: Arc<Mutex<crate::web_device_outbox::WebDeviceOutbox>>,
     generation: Arc<AtomicU64>,
     output_ready: Arc<tokio::sync::Notify>,
@@ -237,7 +238,7 @@ impl Default for WebDeviceManager {
         Self {
             runtime: Arc::new(Mutex::new(RuntimeState::default())),
             operations: Arc::new(Mutex::new(OperationQueue::default())),
-            terminal_commands: Arc::new(Mutex::new(VecDeque::new())),
+            inbox: Arc::default(),
             outbound: Arc::new(Mutex::new(
                 crate::web_device_outbox::WebDeviceOutbox::default(),
             )),
@@ -550,6 +551,7 @@ impl WebDeviceManager {
                     .push(operation);
                 match push_result {
                     OperationPushResult::Inserted => {
+                        self.inbox.operation_inserted()?;
                         let _ = app.emit(OPERATION_EVENT, ());
                         self.emit_status(app);
                     }
@@ -557,16 +559,7 @@ impl WebDeviceManager {
                     OperationPushResult::Full => {}
                 }
             }
-            ServerToDeviceFrame::TerminalCommand { command } => {
-                let mut commands = self
-                    .terminal_commands
-                    .lock()
-                    .map_err(|_| "web device terminal command lock poisoned")?;
-                if commands.len() >= MAX_TERMINAL_COMMANDS {
-                    commands.pop_front();
-                }
-                commands.push_back(command);
-            }
+            ServerToDeviceFrame::TerminalCommand { command } => self.inbox.push(command)?,
             ServerToDeviceFrame::OperationAck {
                 operation_id,
                 status,
@@ -1471,6 +1464,48 @@ pub(crate) fn publish_conversation_event(
 }
 
 #[tauri::command]
+pub async fn web_device_wait_bridge_work(
+    manager: State<'_, WebDeviceManager>,
+    timeout_ms: u64,
+    operation_seq: u32,
+) -> Result<BridgeWork, String> {
+    let manager = manager.inner().clone();
+    run_web_device_blocking(move || {
+        web_device_wait_bridge_work_blocking(&manager, timeout_ms, operation_seq)
+    })
+    .await
+}
+
+fn web_device_wait_bridge_work_blocking(
+    manager: &WebDeviceManager,
+    timeout_ms: u64,
+    operation_seq: u32,
+) -> Result<BridgeWork, String> {
+    if in_process_bridge_running(manager)? {
+        return manager.inbox.wait(timeout_ms, operation_seq);
+    }
+    daemon_call(crate::web_daemon::Request::WaitBridgeWork {
+        timeout_ms,
+        operation_seq,
+    })
+}
+
+// Never hold the runtime lock while waiting, or fall back to an empty local queue
+// after a failed daemon take: that would cause a hot wait/take loop.
+fn in_process_bridge_running(manager: &WebDeviceManager) -> Result<bool, String> {
+    manager
+        .runtime
+        .lock()
+        .map(|runtime| runtime.running)
+        .map_err(|_| "web device state lock poisoned".into())
+}
+
+#[tauri::command]
+pub async fn web_device_wait_input_boundary(delay_ms: u64) {
+    tokio::time::sleep(Duration::from_millis(delay_ms.min(50))).await;
+}
+
+#[tauri::command]
 pub async fn web_device_take_terminal_commands(
     manager: State<'_, WebDeviceManager>,
 ) -> Result<Vec<TerminalCommand>, String> {
@@ -1481,15 +1516,10 @@ pub async fn web_device_take_terminal_commands(
 pub(crate) fn web_device_take_terminal_commands_blocking(
     manager: WebDeviceManager,
 ) -> Result<Vec<TerminalCommand>, String> {
-    if let Ok(commands) = daemon_call(crate::web_daemon::Request::TakeTerminalCommands) {
-        return Ok(commands);
+    if in_process_bridge_running(&manager)? {
+        return manager.inbox.take();
     }
-    Ok(manager
-        .terminal_commands
-        .lock()
-        .map_err(|_| "web device terminal command lock poisoned")?
-        .drain(..)
-        .collect())
+    daemon_call(crate::web_daemon::Request::TakeTerminalCommands)
 }
 
 #[tauri::command]
@@ -1630,6 +1660,22 @@ pub fn shutdown(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_bridge_wait_and_take_share_the_active_inbox() {
+        let manager = WebDeviceManager::new();
+        manager.runtime.lock().unwrap().running = true;
+        let command = TerminalCommand::Input {
+            session_id: "s".into(),
+            data: "paste".into(),
+        };
+        manager.inbox.push(command.clone()).unwrap();
+        let wait = || web_device_wait_bridge_work_blocking(&manager, 0, 0).unwrap();
+        assert!(wait().terminal_ready);
+        let commands = web_device_take_terminal_commands_blocking(manager.clone()).unwrap();
+        assert_eq!(commands, [command]);
+        assert!(!wait().terminal_ready);
+    }
 
     #[test]
     fn web_device_blocking_work_runs_off_the_calling_thread() {

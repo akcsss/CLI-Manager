@@ -27,8 +27,8 @@ import { logWarn } from "../../../shared/platform/logger";
 import { getCurrentLanguage, translateCurrent } from "../../../shared/i18n/index";
 import { getHistoryPathArgsSync } from "../../history/api/historyPathArgs";
 import { batchWebTerminalFrames } from "../../../shared/lib/webTerminalFrames";
+import { createWebTerminalFlushScheduler, createWebTerminalInputWriter } from "../../../shared/lib/webTerminalTiming";
 import { startWebBridgePolling } from "../../../shared/lib/webBridgePolling";
-import { shouldSpaceTerminalInput, TERMINAL_INPUT_BOUNDARY_MS } from "../../../shared/lib/webTerminalInputSpacing";
 import { createWebOperationLanes } from "../../../shared/lib/webOperationLanes";
 import type { TerminalActivity } from "../../../shared/types/webBrowser";
 import {
@@ -70,6 +70,7 @@ type WebTerminalControlMode = "desktop" | "web";
 
 interface WebTerminalBridge {
   socket: PtyHostSocket;
+  writeInput: (data: string) => Promise<boolean>;
   output: () => void;
   restartOutput: () => void;
   status: () => void;
@@ -82,7 +83,6 @@ interface WebTerminalBridge {
 }
 
 const terminalBridges = new Map<string, WebTerminalBridge>();
-let drainingTerminalCommands = false;
 let syncingControlModes = false;
 let syncControlModesQueued = false;
 let clearOverridesQueued = false;
@@ -222,13 +222,11 @@ async function attachWebTerminal(sessionId: string, afterSequence?: number) {
     return;
   }
   let pendingFrames: TerminalBinaryFrame[] = [];
-  let flushTimer: number | null = null;
   let publishQueue = Promise.resolve();
   let outputGeneration = 0;
   let outputFailed = false;
   const socket = new PtyHostSocket();
   const flush = () => {
-    flushTimer = null;
     const frames = pendingFrames;
     pendingFrames = [];
     if (frames.length === 0) return;
@@ -257,25 +255,32 @@ async function attachWebTerminal(sessionId: string, afterSequence?: number) {
     }
   };
   await socket.connect();
+  const flushScheduler = createWebTerminalFlushScheduler(flush, () => publishQueue);
   const unsubscribeOutput = socket.subscribeOutput(sessionId, (frame) => {
     if (outputFailed) return;
     pendingFrames.push(frame);
-    if (flushTimer === null) flushTimer = window.setTimeout(flush, 16);
+    flushScheduler.schedule();
   });
   const restartOutput = () => {
     outputGeneration += 1;
     outputFailed = false;
-    if (flushTimer !== null) window.clearTimeout(flushTimer);
-    flushTimer = null;
+    flushScheduler.reset();
     pendingFrames = [];
   };
   const output = () => {
     unsubscribeOutput();
-    restartOutput();
+    flushScheduler.dispose();
+    outputGeneration += 1;
+    pendingFrames = [];
     outputFailed = true;
   };
   const bridge: WebTerminalBridge = {
     socket,
+    writeInput: createWebTerminalInputWriter(
+      (data) => socket.write(sessionId, data),
+      webDeviceApi.waitInputBoundary,
+      () => terminalBridges.get(sessionId)?.socket === socket,
+    ),
     output,
     restartOutput,
     status: () => undefined,
@@ -344,7 +349,7 @@ async function executeTerminalCommand(command: WebTerminalCommand) {
   const bridge = terminalBridges.get(command.sessionId);
   if (!bridge) return;
   if (command.type === "input") {
-    await bridge.socket.write(command.sessionId, command.data);
+    if (!await bridge.writeInput(command.data)) return;
     if (command.data) {
       useTerminalStore.getState().markAttentionInputHandled(command.sessionId);
       const statuses = Object.values(useTerminalStore.getState().tabStatuses);
@@ -420,24 +425,11 @@ async function executeTerminalFileAttachment(operation: WebDeviceOperation) {
   };
 }
 
-async function drainTerminalCommands() {
-  if (drainingTerminalCommands) return;
-  drainingTerminalCommands = true;
-  try {
-    const commands = await webDeviceApi.takeTerminalCommands();
-    let lastInput: { sessionId: string; data: string } | null = null;
-    for (const command of commands) {
-      if (command.type === "input" && shouldSpaceTerminalInput(lastInput, command)) {
-        await new Promise<void>((resolve) => window.setTimeout(resolve, TERMINAL_INPUT_BOUNDARY_MS));
-      }
-      await executeTerminalCommand(command);
-      lastInput = command.type === "input" ? { sessionId: command.sessionId, data: command.data } : null;
-    }
-    await syncTerminalControlModes();
-  } catch (error) {
-    logWarn("Failed to drain Web terminal commands", error);
-  } finally {
-    drainingTerminalCommands = false;
+async function drainTerminalCommands(isCurrent: () => boolean) {
+  const commands = await webDeviceApi.takeTerminalCommands();
+  for (const command of commands) {
+    if (!isCurrent()) return;
+    await executeTerminalCommand(command);
   }
 }
 
@@ -789,6 +781,8 @@ export function useWebDeviceBridge(ready: boolean) {
     if (!ready) return;
     const polling = startWebBridgePolling({
       getStatus: webDeviceApi.getStatus,
+      waitBridgeWork: webDeviceApi.waitBridgeWork,
+      syncControlModes: syncTerminalControlModes,
       drainTerminalCommands,
       drainOperations,
       onConnected: () => void publishWorkspace(),

@@ -8,9 +8,12 @@ const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve()
 function fixture(t, overrides = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const calls = { status: 0, terminal: 0, operations: 0, connected: 0, errors: 0 };
+  const waits = [];
   let online = false;
   const polling = startWebBridgePolling({
     getStatus: async () => { calls.status++; return { connected: online, paired: true }; },
+    waitBridgeWork: (seq) => new Promise((resolve, reject) => waits.push({ seq, resolve, reject })),
+    syncControlModes: async () => {},
     drainTerminalCommands: async () => { calls.terminal++; },
     drainOperations: async () => { calls.operations++; },
     onConnected: () => { calls.connected++; },
@@ -18,8 +21,35 @@ function fixture(t, overrides = {}) {
     ...overrides,
   });
   t.after(() => polling.stop());
-  return { calls, polling, setOnline: (value) => { online = value; } };
+  return { calls, polling, waits, setOnline: (value) => { online = value; } };
 }
+
+test("native wake drains terminal and operation work with WebView timers frozen", async (t) => {
+  const { calls, waits, polling, setOnline } = fixture(t);
+  await settle();
+  assert.equal(waits.length, 0);
+  setOnline(true);
+  polling.wake();
+  await settle();
+  assert.equal(waits.length, 1);
+  assert.equal(waits[0].seq, 0);
+  waits.shift().resolve({ terminalReady: true, operationSeq: 1 });
+  await settle();
+  assert.equal(calls.terminal, 1);
+  assert.equal(calls.operations, 1);
+  assert.equal(waits[0].seq, 1);
+  waits.shift().resolve({ terminalReady: false, operationSeq: 1 });
+  await settle();
+  assert.equal(calls.terminal, 1);
+  assert.equal(calls.operations, 1);
+  assert.equal(waits.length, 1);
+  polling.stop();
+  waits.shift().resolve({ terminalReady: true, operationSeq: 2 });
+  await settle();
+  assert.equal(calls.terminal, 1);
+  assert.equal(calls.operations, 1);
+  assert.equal(waits.length, 0);
+});
 
 test("offline/never configured does not poll operations or terminals", async (t) => {
   const { calls } = fixture(t);
@@ -30,13 +60,54 @@ test("offline/never configured does not poll operations or terminals", async (t)
   assert.equal(calls.operations, 0);
 });
 
-test("connect, stop service, reconnect resumes polling and republishes workspace", async (t) => {
-  const { calls, polling, setOnline } = fixture(t);
+test("failed native waits back off; control and geometry sync do not drain terminal commands", async (t) => {
+  let syncs = 0;
+  const { calls, polling, waits, setOnline } = fixture(t, { syncControlModes: async () => { syncs++; } });
   await settle();
   setOnline(true);
   polling.wake();
   await settle();
-  t.mock.timers.tick(1_000);
+  waits.shift().reject(new Error("socket closed"));
+  await settle();
+  assert.equal(calls.errors, 1);
+  t.mock.timers.tick(999);
+  assert.equal(waits.length, 0);
+  assert.ok(syncs > 0);
+  assert.equal(calls.terminal, 0);
+  t.mock.timers.tick(1);
+  assert.equal(waits.length, 1);
+  waits.shift().reject(new Error("socket closed"));
+  await settle();
+  polling.stop();
+  t.mock.timers.tick(3_000);
+  assert.equal(waits.length, 0);
+});
+
+test("a slow terminal drain finishes before the next wait, even during a status wake", async (t) => {
+  let release;
+  const { polling, waits, setOnline } = fixture(t, {
+    drainTerminalCommands: () => new Promise((resolve) => { release = resolve; }),
+  });
+  await settle();
+  setOnline(true);
+  polling.wake();
+  await settle();
+  waits.shift().resolve({ terminalReady: true, operationSeq: 0 });
+  polling.wake();
+  await settle();
+  assert.equal(waits.length, 0);
+  release();
+  await settle();
+  assert.equal(waits.length, 1);
+});
+
+test("connect, stop service, reconnect ignores a stale wake and republishes workspace", async (t) => {
+  const { calls, polling, waits, setOnline } = fixture(t);
+  await settle();
+  setOnline(true);
+  polling.wake();
+  await settle();
+  waits.shift().resolve({ terminalReady: true, operationSeq: 1 });
   await settle();
   assert.equal(calls.connected, 1);
   assert.ok(calls.terminal > 0 && calls.operations > 0);
@@ -52,7 +123,12 @@ test("connect, stop service, reconnect resumes polling and republishes workspace
   polling.wake();
   await settle();
   assert.equal(calls.connected, 2);
-  t.mock.timers.tick(1_000);
+  assert.equal(waits.length, 1);
+  waits.shift().resolve({ terminalReady: true, operationSeq: 2 });
+  await settle();
+  assert.equal(calls.terminal, previous.terminal);
+  assert.equal(waits[0].seq, 0);
+  waits.shift().resolve({ terminalReady: true, operationSeq: 0 });
   await settle();
   assert.ok(calls.terminal > previous.terminal);
 });
@@ -94,19 +170,22 @@ test("transport errors and unpaired connections stay on slow status probes", asy
   assert.equal(calls.operations, 0);
 });
 
-test("slow operation does not stall terminal polling or overlap operation drains", async (t) => {
+test("slow operation does not stall terminal wakes or overlap operation drains", async (t) => {
   let operations = 0;
   let release;
-  const { calls, setOnline, polling } = fixture(t, {
+  const { calls, setOnline, polling, waits } = fixture(t, {
     drainOperations: () => { operations++; return new Promise((resolve) => { release = resolve; }); },
   });
   await settle();
   setOnline(true);
   polling.wake();
   await settle();
-  for (let i = 0; i < 5; i++) { t.mock.timers.tick(1_000); await settle(); }
+  for (let i = 0; i < 5; i++) {
+    waits.shift().resolve({ terminalReady: true, operationSeq: 1 });
+    await settle();
+  }
   assert.equal(operations, 1);
-  assert.ok(calls.terminal >= 5);
+  assert.equal(calls.terminal, 5);
   release();
   await settle();
 });
@@ -121,7 +200,10 @@ test("operation events drain immediately and retain the periodic fallback", asyn
   polling.wakeOperations();
   await settle();
   assert.equal(calls.operations, 1);
-  t.mock.timers.tick(1_000);
+  t.mock.timers.tick(4_999);
+  await settle();
+  assert.equal(calls.operations, 1);
+  t.mock.timers.tick(1);
   await settle();
   assert.equal(calls.operations, 2);
 });

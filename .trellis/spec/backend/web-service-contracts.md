@@ -117,7 +117,9 @@
 
 - All synchronous Web device IPC work (control sockets, credentials, lifecycle waits) runs through `spawn_blocking`, not the UI thread or an async worker doing blocking I/O. Direct native conversation callers retain their blocking implementations on existing background execution paths.
 - Loopback control connect uses explicit IPv4 and a 200ms deadline. Failed connects are cooled down for 3 seconds keyed by the complete discovery identity; replacement discovery bypasses old failure state. Never transparently retry a request after writing it, or cache a business error as a connect failure.
-- Disconnected/unpaired desktop bridges pause fast operation/terminal polling; a non-overlapping status probe every 3 seconds detects reconnection independently of settings visibility. Cleanup ignores pending status results; slow operations must not block terminal polling.
+- Disconnected/unpaired desktop bridges pause work waits and drains; a non-overlapping status probe every 3 seconds detects reconnection independently of settings visibility. Cleanup ignores pending results; slow operations must not block terminal input.
+- While paired and online, keep one `web_device_wait_bridge_work(timeoutMs, operationSeq)` in flight between terminal drains. Both transports check the FIFO and operation insertion counter under the same mutex as the condition variable. The wait returns `{ terminalReady, operationSeq }` without consuming commands and is capped at 4 seconds (control read deadline: 5 seconds). Re-arm on timeout; back off 1 second on failure. Only `web_device_take_terminal_commands` drains the FIFO. Never retry an ambiguous take.
+- Operation snapshots remain pending until acknowledgement. Only a newly inserted operation advances the wake counter, not a duplicate or a nonempty snapshot. Preserve native operation events and a 5-second fallback. Sync terminal control and geometry separately every 100 ms; neither timer drives input.
 - PID liveness alone cannot establish helper identity after reboot. Startup treats an observable non-Web-daemon executable as stale discovery, but preserves unknown/inaccessible identities and never kills an unrelated process.
 - Test embedded Web networking with `src-tauri/Cargo.lock`, not only the standalone server lock. The desktop must retain mio 1.2.2 or a newer version containing atomic `WSA_FLAG_NO_HANDLE_INHERIT` socket creation; inheritable listener/client/accepted sockets leak into helpers launched after the service starts and can retain a port after successful thread shutdown.
 - Managed start/stop/restart/config application is serialized. A timed-out stop retains its worker handle, reports `stopping`, and forbids another start until cleanup completes. UI status refresh must not overwrite unsaved connection configuration.
@@ -420,8 +422,9 @@ await submit("project.start", {
 - 设备通过 `terminal_output` 和 `terminal_status` 发布实时帧。服务端只向设备所属用户的浏览器广播，不写入 `browser_events` 或 SQLite；断线恢复由浏览器重新 attach，并复用桌面 PTY daemon 的回放能力。
 - 浏览器不得获得桌面 PTY daemon 地址或 token。桌面 React bridge 是 Web 设备通道与本地 PTY 之间的唯一适配层；Web 必须使用独立的 `PtyHostSocket` 客户端，禁止在桌面显示连接上重复 attach。
 - 项目启动操作仍以桌面登记的项目/Worktree ID 为权威。`project.start` 成功结果中的 `sessionIds[0]` 是浏览器 attach 的 PTY ID；历史 CLI Session ID 不得当作 PTY ID 使用。
-- 桌面端终端命令队列最多保留 256 项，溢出时淘汰最早命令；PTY 输出按约 16ms 合并转发并携带 reset/replay 与真实 cols/rows。桌面有输出消费者时由桌面独占 resize，Web 只按 PTY 尺寸镜像；桌面无消费者时 Web 可 resize。detach 只释放 Web observer 连接，不关闭 PTY。
-- 设备协议版本为 3，本地 Web daemon 请求协议版本为 5；旧 1–4 版仅允许使用其发现协议版本执行状态检查与退出，空闲后升级，不混用业务帧。设备连接停止必须取消当前 TCP/握手，旧代次不能写回新连接状态。
+- 终端命令队列上限为进程内 256 项、独立 Web daemon 512 项，溢出淘汰最早命令。每个已挂载的会话分别记录上次成功写入时间与边界标志，不保留输入正文。相邻输入任一为纯控制字符或含 bracketed paste 标记时，跨批次也须用 `web_device_wait_input_boundary` 原生等待补足 50 ms，不能依赖后台页面计时器。等待后须校验原终端连接仍有效。
+- 可见时按约 16 ms 合并 PTY 输出；隐藏时（包括前台计时器尚未触发时切入后台）改在前一批发布完成后合并转发。保留 reset/replay、真实 cols/rows、背压和成功后的 ACK；重新挂载或释放使旧回调失效。桌面有输出消费者时由桌面独占 resize，Web 只按 PTY 尺寸镜像；桌面无消费者时 Web 可 resize。detach 只释放 Web observer 连接，不关闭 PTY。
+- 设备协议维持版本 4，本地 Web daemon 请求协议版本为 10；旧 1–9 版仅允许使用其发现协议版本执行状态检查与退出，无待处理操作时升级，不混用业务帧。设备连接停止必须取消当前 TCP/握手，旧代次不能写回新连接状态。
 
 ## 内嵌服务启动就绪
 

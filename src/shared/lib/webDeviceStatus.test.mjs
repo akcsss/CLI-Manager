@@ -29,6 +29,7 @@ test("existing global polling publishes daemon connect/pair/disconnect/reconnect
   let connections = 0;
   const polling = startWebBridgePolling({
     getStatus: () => source.refresh(async () => status),
+    waitBridgeWork: () => new Promise(() => {}), syncControlModes: async () => {},
     drainTerminalCommands: async () => {}, drainOperations: async () => {},
     onConnected: () => { connections++; }, onError: assert.fail,
   });
@@ -159,4 +160,10 @@ test("real Web device API publishes get/save/start/stop/restart/clear receipts a
     assert.equal(calls.at(-1).command, command);
   }
   assert.equal(calls[1].args.request.name, "Desktop");
+  await api.waitBridgeWork(7);
+  assert.equal(calls.at(-1).command, "web_device_wait_bridge_work");
+  assert.deepEqual({ ...calls.at(-1).args }, { operationSeq: 7, timeoutMs: 4_000 });
+  await api.waitInputBoundary(31);
+  assert.equal(calls.at(-1).command, "web_device_wait_input_boundary");
+  assert.equal(calls.at(-1).args.delayMs, 31);
 });
